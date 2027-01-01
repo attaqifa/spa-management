@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { bagianHari, buatCsv, cariBentrok, geserBulan, geserTanggal, hariIni, hitungRekap, jamSekarang, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, selisihBulan, skalaAtas, tagihan, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
+
+const booking = (isi: Partial<BookingRekap>): BookingRekap => ({
+  tanggal: '2027-01-10', status: 'selesai', status_bayar: 'lunas', metode_bayar: 'tunai',
+  tanggal_bayar: '2027-01-10', potongan: 0, biaya_transport: 0, booking_item: [{ harga: 100000 }], ...isi,
+})
+const belum = { status_bayar: 'belum', metode_bayar: null, tanggal_bayar: null } as const
+
+test('rekap cocok dengan hitungan manual', () => {
+  const data = [
+    // 100.000 + 75.000 - 25.000 = 150.000 tunai, transport 20.000
+    booking({ booking_item: [{ harga: 100000 }, { harga: 75000 }], potongan: 25000, biaya_transport: 20000 }),
+    // dikunjungi Januari, dibayar Februari: kunjungan saja
+    booking({ tanggal: '2027-01-31', tanggal_bayar: '2027-02-01', metode_bayar: 'transfer' }),
+    // dikunjungi Desember, dibayar Januari: pemasukan saja
+    booking({ tanggal: '2026-12-31', tanggal_bayar: '2027-01-02', metode_bayar: 'transfer' }),
+    booking({ ...belum, biaya_transport: 10000 }), // selesai belum dibayar
+    booking({ ...belum, status: 'dipesan' }), // belum terjadi
+    booking({ ...belum, status: 'batal' }),
+  ]
+  const r = hitungRekap(data, ...rentangBulan('2027-01'))
+  assert.deepEqual(
+    { ...r, perHari: undefined },
+    { kunjungan: 3, pemasukan: 250000, transport: 20000, tunai: 150000, transfer: 100000, belumDibayar: 110000, perHari: undefined },
+  )
+  assert.deepEqual(r.perHari, [
+    { tanggal: '2027-01-02', kunjungan: 0, pemasukan: 100000, transport: 0 },
+    { tanggal: '2027-01-10', kunjungan: 2, pemasukan: 150000, transport: 20000 },
+    { tanggal: '2027-01-31', kunjungan: 1, pemasukan: 0, transport: 0 },
+  ])
+  assert.equal(hitungRekap(data, '2027-02-01', '2027-02-01').pemasukan, 100000)
+})
+
+test('rentang bulan', () => {
+  assert.deepEqual(rentangBulan('2027-02'), ['2027-02-01', '2027-02-28'])
+  assert.deepEqual(rentangBulan('2028-02'), ['2028-02-01', '2028-02-29'])
+})
+
+test('CSV aman untuk Excel', () => {
+  assert.equal(buatCsv(['aktif'], [[true], [false]]), '"aktif"\r\nya\r\ntidak')
+  assert.equal(buatCsv(['a', 'b'], [['Bu "A"; B', 1500], ['=1+1', null]]), '"a";"b"\r\n"Bu ""A""; B";1500\r\n"\'=1+1";')
+})
+
+test('jadwal bentrok hanya jika waktunya beririsan', () => {
+  assert.equal(tumpangTindih('09:00', 60, '09:30:00', 30), true)
+  assert.equal(tumpangTindih('09:00', 120, '10:00', 30), true)
+  assert.equal(tumpangTindih('09:00', 60, '10:00', 60), false)
+  assert.equal(tumpangTindih('10:00', 60, '09:00', 60), false)
+})
+
+test('bentrok dalam satu hari hanya untuk bidan yang sama dan bukan batal', () => {
+  const b = (id: string, bidan_id: string, jam_mulai: string, status: 'dipesan' | 'selesai' | 'batal' = 'dipesan') => ({
+    id, bidan_id, jam_mulai, status, booking_item: [{ durasi_menit: 30 }, { durasi_menit: 30 }],
+  })
+  const hasil = cariBentrok([
+    b('a', 'x', '09:00:00'),
+    b('b', 'x', '09:30:00', 'selesai'),
+    b('c', 'y', '09:30:00'),
+    b('d', 'x', '09:15:00', 'batal'),
+    b('e', 'x', '10:30:00'),
+  ])
+  assert.deepEqual([...hasil], [['a', ['09:30']], ['b', ['09:00']]])
+})
+
+test('geser tanggal melewati akhir bulan dan tahun', () => {
+  assert.equal(geserTanggal('2026-12-31', 1), '2027-01-01')
+  assert.equal(geserTanggal('2028-03-01', -1), '2028-02-29')
+})
+
+test('seminggu mulai Senin, juga saat tanggalnya Minggu', () => {
+  assert.deepEqual([seminggu('2027-01-01')[0], seminggu('2027-01-01')[6]], ['2026-12-28', '2027-01-03'])
+  assert.equal(seminggu('2027-01-03')[0], '2026-12-28')
+  assert.equal(seminggu('2027-01-04')[0], '2027-01-04')
+})
+
+test('jam sekarang memakai WIB', () => {
+  assert.equal(jamSekarang(new Date('2027-01-01T17:05:00Z')), '00:05')
+})
+
+test('tagihan = layanan - potongan + transport', () => {
+  assert.deepEqual(tagihan([{ harga: 100000 }, { harga: 75000 }], 25000, 20000), { layanan: 175000, total: 170000 })
+  assert.equal(keJam(19 * 60 + 90), '20:30')
+})
+
+test('geser bulan melewati akhir tahun', () => {
+  assert.deepEqual([geserBulan('2026-12', 1), geserBulan('2027-01', -1)], ['2027-01', '2026-12'])
+})
+
+test('nomor WA ditulis mudah dibaca dan tetap bisa dinormalkan', () => {
+  assert.equal(tulisWa('6281234567890'), '0812-3456-7890')
+  assert.equal(tulisWa('62812345678'), '0812-3456-78')
+  assert.equal(normalkanWa(tulisWa('6281234567890')), '6281234567890')
+})
+
+test('nomor WA dinormalkan', () => {
+  for (const n of ['081234567890', '+62 812-3456-7890', '81234567890', '6281234567890']) {
+    assert.equal(normalkanWa(n), '6281234567890', n)
+  }
+  for (const n of ['', 'abc', '08', '021x', '+1 555 000 1111']) assert.equal(normalkanWa(n), null, n)
+})
+
+test('selisih bulan hanya menghitung bulan penuh', () => {
+  assert.equal(selisihBulan('2026-06-15', '2026-07-14'), 0)
+  assert.equal(selisihBulan('2026-06-15', '2026-07-15'), 1)
+  assert.equal(selisihBulan('2026-12-20', '2027-01-20'), 1)
+})
+
+test('hari ini memakai WIB', () => {
+  assert.equal(hariIni(new Date('2026-12-31T18:00:00Z')), '2027-01-01')
+})
+
+test('umur dari tanggal lahir dan dari perkiraan', () => {
+  const lahir = { tanggal_lahir: '2025-10-01', umur_perkiraan_bulan: null, umur_dicatat_pada: null }
+  assert.equal(tulisUmur(lahir, '2027-01-01'), '1 th 3 bln')
+  const kira = { tanggal_lahir: null, umur_perkiraan_bulan: 5, umur_dicatat_pada: '2027-01-01' }
+  assert.equal(tulisUmur(kira, '2027-03-01'), '7 bln (perkiraan)')
+})
+
+test('layanan per kategori, yang kosong paling akhir', () => {
+  const l = (nama: string, kategori: string) => ({ nama, kategori })
+  assert.deepEqual(perKategori([l('x', ''), l('p', 'Paket'), l('a', 'Bayi'), l('b', 'Bayi')]), [
+    ['Bayi', [l('a', 'Bayi'), l('b', 'Bayi')]],
+    ['Paket', [l('p', 'Paket')]],
+    ['', [l('x', '')]],
+  ])
+})
+
+test('bagian hari dan lama', () => {
+  assert.deepEqual(['11:45', '12:00', '14:59:00', '15:00'].map(bagianHari), ['Pagi', 'Siang', 'Siang', 'Sore'])
+  assert.deepEqual([0, 35, 120, 80].map(tulisLama), ['0 menit', '35 menit', '2 jam', '1 jam 20 menit'])
+})
+
+test('angka grafik', () => {
+  assert.deepEqual([0, 75000, 575000, 999999, 1250000].map(rupiahRingkas), ['0', '75rb', '575rb', '1jt', '1,3jt'])
+  assert.deepEqual([0, 100000, 575000, 840000, 1100000].map(skalaAtas), [1, 100000, 600000, 1000000, 2000000])
+})

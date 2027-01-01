@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Nama ini menjadi alamat web: beebabyspa.<subdomain-akun>.workers.dev
+  "name": "beebabyspa",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Alamat seperti /rekap ditangani aplikasi, bukan file.
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -1,0 +1,386 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { lamaMenit, PILIH_BOOKING, rentang, type Booking } from './booking'
+import { useData } from './data'
+import { Gagal } from './Gagal'
+import { Memuat } from './Memuat'
+import { PanahKanan, Rumah, Seru, Tambah, Toko } from './Ikon'
+import { InputAngka } from './InputAngka'
+import { kabarkan } from './Kabar'
+import { Kembali } from './Kembali'
+import { FormAnak, FormOrtu, saringPelanggan } from './Pelanggan'
+import { Pilih } from './Pilih'
+import { PilihLayanan, type BarisItem } from './PilihLayanan'
+import { supabase } from './supabase'
+import { BAGIAN_HARI, bagianHari, hariIni, keJam, keMenit, rupiah, tagihan, tulisWa, tumpangTindih } from './util'
+
+type Ortu = { id: string; nama_ortu: string; no_wa: string; alamat: string }
+type Pilihan = {
+  anak: { id: string; nama: string }[]
+  layanan: { id: string; nama: string; kategori: string; harga: number; durasi_menit: number; aktif: boolean }[]
+  bidan: { id: string; nama: string }[]
+  ortu: Ortu
+}
+
+// 08.00 sampai 19.00 per 15 menit
+const JAM = Array.from({ length: 45 }, (_, i) => keJam(8 * 60 + i * 15))
+
+// Sebelum mencari, cukup beberapa nama supaya daftarnya pendek.
+const AWAL = 6
+
+/** Menentukan booking baru atau ubah, dan pelanggan mana yang dipakai. */
+export function FormBooking() {
+  const { id } = useParams()
+  const [param] = useSearchParams()
+  const lama = useData<Booking[]>(
+    () => (id ? supabase.from('booking').select(PILIH_BOOKING).eq('id', id) : Promise.resolve({ data: [], error: null })),
+    id ?? 'baru',
+  )
+  const [dipilih, setDipilih] = useState(param.get('pelanggan'))
+
+  if (lama.galat) return <Gagal pesan={lama.galat} onUlang={lama.muatUlang} />
+  if (!lama.data) return <Memuat />
+  const awal = id ? lama.data.find((b) => b.id === id) : null
+  if (awal === undefined) return <><Kembali ke="/" /><p className="kosong">Booking tidak ditemukan.</p></>
+
+  const pelangganId = awal?.pelanggan_id ?? dipilih
+  return (
+    <>
+      <div className="pita">
+        <Kembali ke={awal ? `/booking/${awal.id}` : '/'} />
+        <h1>{awal ? 'Ubah booking' : 'Booking baru'}</h1>
+      </div>
+      {pelangganId ? (
+        <Isian
+          key={pelangganId}
+          awal={awal}
+          pelangganId={pelangganId}
+          tanggalAwal={param.get('tanggal') || hariIni()}
+          onGantiPelanggan={awal ? undefined : () => setDipilih(null)}
+        />
+      ) : (
+        <PilihPelanggan onPilih={setDipilih} />
+      )}
+    </>
+  )
+}
+
+function PilihPelanggan({ onPilih }: { onPilih: (id: string) => void }) {
+  const [tambah, setTambah] = useState(false)
+  const [cari, setCari] = useState('')
+  const kata = cari.replace(/[,()%*_\\"]/g, '').trim()
+  const { data, galat, muatUlang } = useData<Ortu[]>(() => {
+    let q = supabase.from('pelanggan').select('*').order('nama_ortu').limit(kata ? 20 : AWAL)
+    if (kata) q = q.or(saringPelanggan(kata))
+    return q
+  }, kata)
+
+  if (tambah) return <FormOrtu awal={null} isianAwal={cari} onSelesai={onPilih} onBatal={() => setTambah(false)} />
+
+  return (
+    <>
+      <input type="search" aria-label="Cari pelanggan" placeholder="Cari nama atau nomor WA" value={cari} onChange={(e) => setCari(e.target.value)} />
+      <div className="tombol bawah-cari">
+        <button type="button" className="kedua" onClick={() => setTambah(true)}><Tambah />Pelanggan baru</button>
+      </div>
+      {galat && <Gagal pesan={galat} onUlang={muatUlang} />}
+      {data?.length === 0 && <p>{kata ? `“${kata}” belum terdaftar.` : 'Belum ada pelanggan.'}</p>}
+      <ul className="daftar padat">
+        {data?.map((p) => (
+          <li key={p.id}>
+            <button type="button" className="baris" onClick={() => onPilih(p.id)}>
+              <strong>{p.nama_ortu}</strong>
+              <span>{tulisWa(p.no_wa)}</span>
+              <PanahKanan />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!kata && data?.length === AWAL && <p className="catatan">Ketik nama atau nomor untuk mencari pelanggan lain.</p>}
+    </>
+  )
+}
+
+type PropIsian = {
+  awal: Booking | null
+  pelangganId: string
+  tanggalAwal: string
+  onGantiPelanggan?: () => void
+}
+
+function Isian(prop: PropIsian) {
+  const { data, galat, muatUlang } = useData<Pilihan>(async () => {
+    const [ortu, anak, layanan, bidan] = await Promise.all([
+      supabase.from('pelanggan').select('*').eq('id', prop.pelangganId).single(),
+      supabase.from('anak').select('id, nama').eq('pelanggan_id', prop.pelangganId).order('nama'),
+      supabase.from('layanan').select('*').order('nama'),
+      supabase.from('pengguna').select('id, nama').eq('bisa_ditugaskan', true).eq('aktif', true).order('nama'),
+    ])
+    const error = ortu.error ?? anak.error ?? layanan.error ?? bidan.error
+    if (error) return { data: null, error }
+    return { data: { ortu: ortu.data, anak: anak.data!, layanan: layanan.data!, bidan: bidan.data! }, error: null }
+  }, prop.pelangganId)
+
+  if (galat) return <Gagal pesan={galat} onUlang={muatUlang} />
+  if (!data) return <Memuat />
+  // Saat aplikasi baru dipakai, layanan atau bidan bisa belum ada.
+  if (!prop.awal && (data.bidan.length === 0 || !data.layanan.some((l) => l.aktif))) {
+    const tanpaLayanan = !data.layanan.some((l) => l.aktif)
+    return (
+      <div className="kosong">
+        <p>{tanpaLayanan ? 'Belum ada layanan yang aktif, jadi booking belum bisa dibuat.' : 'Belum ada bidan yang bisa ditugaskan, jadi booking belum bisa dibuat.'}</p>
+        <Link className="tombol-utama" to={tanpaLayanan ? '/layanan' : '/bidan'}>{tanpaLayanan ? 'Buka Layanan' : 'Buka Bidan'}</Link>
+      </div>
+    )
+  }
+  if (data.anak.length === 0) {
+    return (
+      <>
+        <p>Tambahkan anak {data.ortu.nama_ortu} dulu, lalu lanjut ke jadwal.</p>
+        <FormAnak pelangganId={prop.pelangganId} awal={null} onSelesai={muatUlang} onBatal={prop.onGantiPelanggan} />
+      </>
+    )
+  }
+  return <Formulir {...prop} pilihan={data} />
+}
+
+function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan }: PropIsian & { pilihan: Pilihan }) {
+  const { ortu, anak, layanan } = pilihan
+  const pindah = useNavigate()
+  const adaRiwayat = useLocation().key !== 'default'
+  // Bidan semula tetap tampil walau sudah nonaktif, agar booking lama bisa diubah.
+  const bidan =
+    awal && !pilihan.bidan.some((b) => b.id === awal.bidan_id)
+      ? [...pilihan.bidan, { id: awal.bidan_id, nama: `${awal.pengguna?.nama} (nonaktif)` }]
+      : pilihan.bidan
+
+  const [tanggal, setTanggal] = useState(awal?.tanggal ?? tanggalAwal)
+  const [jam, setJam] = useState(awal?.jam_mulai.slice(0, 5) ?? '')
+  const [bidanId, setBidanId] = useState(awal?.bidan_id ?? (bidan.length === 1 ? bidan[0].id : ''))
+  const [lokasi, setLokasi] = useState(awal?.lokasi ?? 'outlet')
+  const [alamat, setAlamat] = useState(awal?.alamat_kunjungan || ortu.alamat)
+  const [transport, setTransport] = useState(String(awal?.biaya_transport || ''))
+  const [potongan, setPotongan] = useState(String(awal?.potongan || ''))
+  const [catatan, setCatatan] = useState(awal?.catatan ?? '')
+  const [itemAwal] = useState<BarisItem[]>(
+    () => awal?.booking_item.map((i) => ({ kunci: i.id, id: i.id, anak_id: i.anak_id, layanan_id: i.layanan_id })) ?? [],
+  )
+  const [item, setItem] = useState(itemAwal)
+  const [bagian, setBagian] = useState(() => bagianHari(jam || '08:00'))
+  const [semuaJam, setSemuaJam] = useState(false)
+  const [pesan, setPesan] = useState('')
+  const [proses, setProses] = useState(false)
+
+  // Isian dibandingkan dengan saat form dibuka, supaya perubahan tidak hilang tanpa ditanya.
+  const isian = JSON.stringify([tanggal, jam, bidanId, lokasi, alamat, transport, potongan, catatan, item.map((i) => [i.anak_id, i.layanan_id])])
+  const [isianAwal] = useState(isian)
+  const tersimpan = useRef(false)
+  const berubah = isian !== isianAwal
+  const halangan = useBlocker(() => berubah && !tersimpan.current)
+  useEffect(() => {
+    if (!berubah) return
+    const tahan = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', tahan)
+    return () => window.removeEventListener('beforeunload', tahan)
+  }, [berubah])
+
+  /** Harga dan durasi: salinan lama jika layanannya tidak diganti, selain itu harga sekarang. */
+  function rincian(b: BarisItem) {
+    const lama = awal?.booking_item.find((i) => i.id === b.id && i.layanan_id === b.layanan_id)
+    return lama ?? layanan.find((l) => l.id === b.layanan_id)
+  }
+  const terisi = item.map(rincian).filter((r) => r !== undefined)
+  const durasi = terisi.reduce((n, r) => n + r.durasi_menit, 0)
+  const biayaTransport = lokasi === 'homecare' ? Number(transport) : 0
+  const { layanan: hargaLayanan, total } = tagihan(terisi, Number(potongan), biayaTransport)
+
+  const kunci = `${bidanId}|${tanggal}`
+  const sehari = useData<{ kunci: string; daftar: Booking[] }>(async () => {
+    if (!bidanId || !tanggal) return { data: { kunci, daftar: [] }, error: null }
+    const hasil = await supabase.from('booking').select(PILIH_BOOKING).eq('bidan_id', bidanId).eq('tanggal', tanggal).neq('status', 'batal')
+    return hasil.data ? { data: { kunci, daftar: hasil.data }, error: null } : { data: null, error: hasil.error }
+  }, kunci)
+  const terpakai = sehari.data?.kunci === kunci ? sehari.data.daftar.filter((b) => b.id !== awal?.id) : null
+  const bentrokPada = (j: string, lama: number) => (terpakai ?? []).filter((b) => tumpangTindih(j, lama, b.jam_mulai, lamaMenit(b)))
+  const bentrok = jam && durasi && awal?.status !== 'batal' ? bentrokPada(jam, durasi) : []
+
+  async function simpan(e: FormEvent) {
+    e.preventDefault()
+    if (item.length === 0) {
+      setPesan('Pilih minimal satu layanan.')
+      return
+    }
+    if (Number(potongan) > hargaLayanan) {
+      setPesan('Potongan melebihi harga layanan.')
+      return
+    }
+    setProses(true)
+    setPesan('')
+    const { data, error } = await supabase.rpc('simpan_booking', {
+      p_id: awal?.id ?? null,
+      p_data: {
+        pelanggan_id: pelangganId,
+        bidan_id: bidanId,
+        tanggal,
+        jam_mulai: jam,
+        lokasi,
+        alamat_kunjungan: lokasi === 'homecare' ? alamat.trim() : '',
+        biaya_transport: biayaTransport,
+        potongan: Number(potongan),
+        catatan: catatan.trim(),
+      },
+      p_item: item.map(({ id, anak_id, layanan_id }) => ({ id, anak_id, layanan_id })),
+    })
+    setProses(false)
+    // P0001 = pesan dari fungsi database, sudah dalam bahasa Indonesia.
+    if (error) setPesan(error.code === 'P0001' ? error.message : 'Gagal menyimpan. Periksa isian lalu coba lagi.')
+    else {
+      kabarkan(awal ? 'Perubahan tersimpan.' : 'Booking tersimpan.')
+      tersimpan.current = true
+      // Setelah mengubah, kembali ke rinciannya tanpa menumpuk riwayat.
+      if (awal && adaRiwayat) pindah(-1)
+      else pindah(`/booking/${data}`, { replace: true })
+    }
+  }
+
+  // Biasanya cukup per 30 menit. Semua jam tampil jika diminta atau jam terpilih tidak termasuk.
+  const jamTampil = semuaJam || !/:[03]0$/.test(jam || '08:00') ? JAM : JAM.filter((j) => /:[03]0$/.test(j))
+  const pilihanJam = (jam && !JAM.includes(jam) ? [jam, ...jamTampil] : jamTampil).filter((j) => bagianHari(j) === bagian)
+  const terisiPada = [...(terpakai ?? [])].sort((a, b) => a.jam_mulai.localeCompare(b.jam_mulai)).map((b) => rentang(b.jam_mulai, lamaMenit(b)))
+  const petunjukJam = !bidanId
+    ? 'Pilih bidan dulu untuk melihat jam yang sudah terisi.'
+    : sehari.galat
+      ? 'Jadwal bidan gagal dimuat, jadi bentrok belum bisa diperiksa.'
+      : !terpakai
+        ? 'Memeriksa jadwal bidan…'
+        : terpakai.length === 0
+          ? 'Bidan masih kosong di tanggal ini.'
+          : `Sudah terisi: ${terisiPada.join(', ')}. Jam yang dicoret bentrok, tetapi tetap bisa dipilih.`
+
+  // Jam setelah jam mulai yang ikut terpakai, supaya lamanya terlihat di deretan jam.
+  const diRentang = (j: string) => Boolean(jam && durasi) && keMenit(j) > keMenit(jam) && keMenit(j) < keMenit(jam) + durasi
+
+  const kurang = item.length === 0
+    ? 'Pilih layanan'
+    : !bidanId
+      ? 'Pilih bidan'
+      : !jam
+        ? 'Pilih jam'
+        : lokasi === 'homecare' && !alamat.trim()
+          ? 'Isi alamat'
+          : lokasi === 'homecare' && !transport
+            ? 'Isi transport'
+            : null
+
+  return (
+    <form className="form-booking" onSubmit={simpan}>
+      {halangan.state === 'blocked' && <TinggalkanIsian onYa={halangan.proceed} onTidak={halangan.reset} />}
+      <p className="terpilih">
+        <span>
+          <strong>{ortu.nama_ortu}</strong>
+          <span>{tulisWa(ortu.no_wa)}</span>
+        </span>
+        {onGantiPelanggan && (
+          <button type="button" className="tautan" onClick={onGantiPelanggan}>Ganti</button>
+        )}
+      </p>
+
+      <PilihLayanan anak={anak} layanan={layanan} item={item} onUbah={setItem} semula={itemAwal} rincian={rincian} />
+
+      <section className="kartu" aria-label="Jadwal">
+      <Pilih label="Bidan" opsi={bidan.map((b) => ({ nilai: b.id, judul: b.nama }))} nilai={bidanId} onUbah={setBidanId} />
+      <label>
+        Tanggal
+        <input type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+      </label>
+      <div className="pilih-jam">
+        <div className="ruas" role="group" aria-label="Bagian hari">
+          {BAGIAN_HARI.map((b) => (
+            <button key={b} type="button" aria-pressed={b === bagian} onClick={() => setBagian(b)}>{b}</button>
+          ))}
+        </div>
+        <Pilih
+          label="Jam mulai"
+          bentuk="jam"
+          wajib={!jam}
+          opsi={pilihanJam.map((j) => ({ nilai: j, judul: j, tanda: bentrokPada(j, durasi || 15).length > 0, rentang: diRentang(j) }))}
+          nilai={jam}
+          onUbah={setJam}
+        />
+        <p className="catatan" role="status">{petunjukJam}</p>
+        {jamTampil !== JAM && <button type="button" className="tautan" onClick={() => setSemuaJam(true)}>Tampilkan per 15 menit</button>}
+      </div>
+      {bentrok.length > 0 && (
+        <div className="peringatan" role="alert">
+          <strong className="berikon"><Seru />Jadwal bentrok</strong>
+          {bentrok.map((b) => (
+            <div key={b.id}>
+              {rentang(b.jam_mulai, lamaMenit(b))}, {b.pelanggan?.nama_ortu} ({b.lokasi})
+            </div>
+          ))}
+          Booking tetap bisa disimpan.
+        </div>
+      )}
+      </section>
+
+      <section className="kartu" aria-label="Tempat">
+      <Pilih
+        label="Lokasi"
+        opsi={[{ nilai: 'outlet', judul: 'Outlet', ikon: <Toko /> }, { nilai: 'homecare', judul: 'Homecare', ikon: <Rumah /> }]}
+        nilai={lokasi}
+        onUbah={setLokasi}
+      />
+      {lokasi === 'homecare' && (
+        <>
+          <label>
+            Alamat kunjungan
+            <textarea rows={3} required value={alamat} onChange={(e) => setAlamat(e.target.value)} />
+          </label>
+          <label>
+            Biaya transport (Rp)
+            <InputAngka uang required value={transport} onUbah={setTransport} />
+          </label>
+        </>
+      )}
+      </section>
+      <details className="tambahan" open={Boolean(awal?.potongan || awal?.catatan)}>
+        <summary><PanahKanan />Potongan dan catatan</summary>
+        <div>
+          <label>
+            Potongan (Rp, boleh kosong)
+            <InputAngka uang value={potongan} onUbah={setPotongan} />
+          </label>
+          <label>
+            Catatan
+            <textarea rows={2} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
+          </label>
+        </div>
+      </details>
+      {awal?.status_bayar === 'lunas' && <p className="peringatan">Booking ini sudah lunas. Periksa selisihnya jika total berubah.</p>}
+      {pesan && <p className="galat" role="alert">{pesan}</p>}
+      <div className="simpan">
+        <p>
+          <strong>{rupiah(total)}</strong>
+          {kurang ? <span className="kurang">{kurang}</span> : <span>{rentang(jam, durasi)}</span>}
+        </p>
+        <button type="submit" disabled={proses}>{proses ? 'Menyimpan…' : awal ? 'Simpan' : 'Simpan booking'}</button>
+      </div>
+    </form>
+  )
+}
+
+function TinggalkanIsian({ onYa, onTidak }: { onYa: () => void; onTidak: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => dialog.current?.showModal(), [])
+
+  return (
+    <dialog ref={dialog} aria-labelledby="judul-tinggalkan" onCancel={onTidak}>
+      <strong id="judul-tinggalkan">Isian belum disimpan</strong>
+      <p>Kalau keluar sekarang, isian booking ini hilang.</p>
+      <div className="dua">
+        <button type="button" className="kedua" onClick={onYa}>Buang isian</button>
+        <button type="button" autoFocus onClick={onTidak}>Lanjut mengisi</button>
+      </div>
+    </dialog>
+  )
+}

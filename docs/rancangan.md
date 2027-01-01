@@ -1,6 +1,6 @@
 # Rancangan Aplikasi Manajemen Bee Baby Spa
 
-Status: **draf, menunggu persetujuan**. Belum ada kode yang ditulis.
+Status: **disetujui**. Tahap 1 sampai 5 selesai dan diuji di Supabase lokal.
 
 ## 1. Tujuan
 
@@ -47,7 +47,7 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 **anak**: id, pelanggan_id, nama, tanggal_lahir *(opsional)*, umur_perkiraan_bulan *(opsional)*, umur_dicatat_pada
 - Wajib salah satu: tanggal lahir atau umur perkiraan.
 
-**layanan**: id, nama, harga, durasi_menit, aktif
+**layanan**: id, nama, kategori *(teks bebas, boleh kosong)*, harga, durasi_menit, aktif
 - Layanan tidak dihapus, hanya dinonaktifkan.
 
 **booking**: id, pelanggan_id, bidan_id, tanggal, jam_mulai, lokasi (`outlet` / `homecare`), alamat_kunjungan, status (`dipesan` / `selesai` / `batal`), biaya_transport, potongan, status_bayar (`belum` / `lunas`), metode_bayar (`tunai` / `transfer`), tanggal_bayar, catatan
@@ -94,18 +94,23 @@ Tersedia per hari dan per bulan.
 | Rincian pemasukan | tunai dan transfer |
 | Belum dibayar | tagihan booking `selesai` yang masih `belum` |
 
+Halaman terbuka pada rekap bulanan. Pemasukan bulan berjalan dibandingkan dengan tanggal yang sama di bulan sebelumnya.
+
+Grafik batang menampilkan pemasukan per hari: satu bulan di rekap bulanan, satu minggu di rekap harian. Angka yang sama tersedia sebagai tabel di rekap bulanan.
+
 ## 7. Halaman
 
 | Halaman | Isi | Akses |
 |---|---|---|
 | Masuk | email dan password | semua |
-| Jadwal (beranda) | daftar booking per tanggal, status dan pembayaran | semua |
+| Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran | semua |
+| Belum beres | lewat harinya belum ditandai, belum dibayar, batal tetapi masih lunas | semua |
 | Detail booking | rincian, tombol chat WA, selesai, batal, lunas | semua |
-| Form booking | pilih pelanggan, anak, layanan, bidan, waktu, lokasi | admin |
+| Form booking | pilih pelanggan, anak, beberapa layanan sekaligus, bidan, waktu, lokasi | admin |
 | Pelanggan | cari, tambah, ubah, data anak, riwayat booking | admin |
-| Layanan | tambah, ubah harga dan durasi, nonaktifkan | admin |
+| Layanan | dikelompokkan per kategori, tambah, ubah harga dan durasi, nonaktifkan | admin |
 | Bidan | buat akun, nonaktifkan | admin |
-| Rekap | harian dan bulanan, ekspor CSV | admin |
+| Rekap | ringkasan dan grafik pemasukan harian dan bulanan, ekspor CSV | admin |
 
 ## 8. Keamanan
 
@@ -115,7 +120,7 @@ Data pelanggan berisi alamat, nomor WA, dan data anak.
 - Bidan mengubah status dan pembayaran lewat fungsi database khusus, sehingga tidak bisa mengubah harga atau jadwal.
 - Pendaftaran mandiri dimatikan. Akun hanya dibuat admin.
 - Admin pertama dibuat manual di dashboard Supabase.
-- Kunci rahasia (`service_role`) hanya ada di Edge Function, tidak pernah di web.
+- Kunci rahasia Supabase hanya ada di Edge Function, tidak pernah di web.
 
 ## 9. Backup
 

@@ -1,0 +1,55 @@
+import { Link } from 'react-router-dom'
+import { AksiCepat } from './AksiCepat'
+import { lamaMenit, type Booking } from './booking'
+import { Rumah, Seru, Toko } from './Ikon'
+import { Status } from './Status'
+import { hariIni, keJam, keMenit } from './util'
+
+type Prop = {
+  booking: Booking
+  admin: boolean
+  /** Menit sejak tengah malam (WIB). */
+  sekarang: number
+  memuat: boolean
+  onBerubah: () => void
+  penanda?: string | null
+  bentrok?: string[]
+}
+
+/** Satu booking di daftar: isi singkat, dan langkah berikutnya jika belum beres. */
+export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, penanda, bentrok }: Prop) {
+  const akhir = keMenit(b.jam_mulai) + lamaMenit(b)
+  const beres = b.status === 'batal' || (b.status === 'selesai' && b.status_bayar === 'lunas')
+  const terlewat = b.status === 'dipesan' && (b.tanggal < hariIni() || (b.tanggal === hariIni() && akhir <= sekarang))
+
+  return (
+    <li className={penanda ? 'kini' : beres ? `beres ${b.status}` : undefined}>
+      <Link id={`booking-${b.id}`} to={`/booking/${b.id}`}>
+        <span className="jam">
+          <strong>{b.jam_mulai.slice(0, 5)}</strong>
+          {!beres && <span><span className="tersembunyi">sampai </span><span aria-hidden="true">–</span>{keJam(akhir)}</span>}
+        </span>
+        <span className="isi">
+          <span className="orang">
+            <strong>{b.pelanggan?.nama_ortu}</strong>
+            <Status booking={b} kini={penanda ?? (terlewat ? 'Belum ditandai selesai' : null)}>
+              {/* Hanya selama masih bisa dihindari. */}
+              {bentrok && !beres && !terlewat && <span className="cap bentrok"><Seru />Bentrok dengan {bentrok.join(', ')}</span>}
+            </Status>
+          </span>
+          {!beres && (
+            <>
+              <span>{b.booking_item.map((i) => `${i.anak?.nama}: ${i.nama_layanan}`).join(', ')}</span>
+              <span className={b.lokasi === 'homecare' ? 'tempat homecare' : 'tempat'}>
+                {b.lokasi === 'homecare' ? <Rumah /> : <Toko />}
+                {b.lokasi === 'homecare' ? 'Homecare' : 'Outlet'}
+                {admin && `, ${b.pengguna?.nama}`}
+              </span>
+            </>
+          )}
+        </span>
+      </Link>
+      <AksiCepat booking={b} admin={admin} sekarang={sekarang} memuat={memuat} onBerubah={onBerubah} />
+    </li>
+  )
+}

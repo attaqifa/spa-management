@@ -1,0 +1,63 @@
+import { hariIni, jamSekarang, keJam, keMenit, type DataUmur } from './util'
+
+export type Item = {
+  id: string
+  anak_id: string
+  layanan_id: string
+  nama_layanan: string
+  harga: number
+  durasi_menit: number
+  anak: (DataUmur & { nama: string }) | null
+}
+
+export type Booking = {
+  id: string
+  pelanggan_id: string
+  bidan_id: string
+  tanggal: string
+  jam_mulai: string
+  lokasi: 'outlet' | 'homecare'
+  alamat_kunjungan: string
+  status: 'dipesan' | 'selesai' | 'batal'
+  biaya_transport: number
+  potongan: number
+  status_bayar: 'belum' | 'lunas'
+  metode_bayar: 'tunai' | 'transfer' | null
+  tanggal_bayar: string | null
+  catatan: string
+  pelanggan: { nama_ortu: string; no_wa: string } | null
+  pengguna: { nama: string } | null
+  booking_item: Item[]
+}
+
+export const PILIH_BOOKING = '*, pelanggan(nama_ortu, no_wa), pengguna(nama), booking_item(*, anak(nama, tanggal_lahir, umur_perkiraan_bulan, umur_dicatat_pada))'
+
+export const lamaMenit = (b: { booking_item: { durasi_menit: number }[] }) =>
+  b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
+
+/** "09:00–10:30" */
+export const rentang = (jam: string, menit: number) => `${jam.slice(0, 5)}–${keJam(keMenit(jam) + menit)}`
+
+export const tulisTanggal = (tanggal: string, bentuk: 'panjang' | 'hari' | 'pendek' | 'ringkas' = 'panjang') =>
+  new Date(tanggal + 'T00:00:00').toLocaleDateString(
+    'id-ID',
+    bentuk === 'panjang'
+      ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
+      : bentuk === 'ringkas'
+        ? { weekday: 'short', day: 'numeric', month: 'short' }
+        : { weekday: bentuk === 'hari' ? 'long' : undefined, day: 'numeric', month: 'short', year: 'numeric' },
+  )
+
+export const tautanPeta = (alamat: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(alamat)}`
+
+/** Booking yang belum lewat: pesannya sudah berisi pengingat. Selain itu chat kosong. */
+export const perluDiingatkan = (b: Booking) => b.status === 'dipesan' && `${b.tanggal} ${b.jam_mulai}` > `${hariIni()} ${jamSekarang()}`
+
+export function tautanWa(b: Booking) {
+  const nomor = `https://wa.me/${b.pelanggan!.no_wa}`
+  if (!perluDiingatkan(b)) return nomor
+  const layanan = b.booking_item.map((i) => `${i.nama_layanan} untuk ${i.anak?.nama}`).join(', ')
+  const tempat = b.lokasi === 'homecare' ? `Bidan kami akan datang ke ${b.alamat_kunjungan}.` : 'Kami tunggu di outlet Bee Babyspa.'
+  const pesan = `Halo ${b.pelanggan!.nama_ortu}, kami dari Bee Babyspa ingin mengingatkan jadwal ${layanan} pada ${tulisTanggal(b.tanggal)} pukul ${b.jam_mulai.slice(0, 5)}. ${tempat} Terima kasih.`
+  return `${nomor}?text=${encodeURIComponent(pesan)}`
+}

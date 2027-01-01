@@ -1,0 +1,104 @@
+import type { ComponentType, ReactNode } from 'react'
+import { NavLink, Navigate, Route, Routes, ScrollRestoration, useLocation } from 'react-router-dom'
+import kaki from './aset/kaki.svg'
+import { useAuth, type Pengguna } from './auth'
+import { BelumBeres } from './BelumBeres'
+import { Bidan } from './Bidan'
+import { FormBooking } from './FormBooking'
+import { Jadwal } from './Jadwal'
+import { RincianBooking } from './RincianBooking'
+import { Batang, Botol, Kalender, Lencana, Orang } from './Ikon'
+import { Kabar } from './Kabar'
+import { Layanan } from './Layanan'
+import { Masuk } from './Masuk'
+import { Pelanggan } from './Pelanggan'
+import { Rekap } from './Rekap'
+import { supabase } from './supabase'
+
+const halaman: { path: string; judul: string; hanyaAdmin: boolean; Ikon: ComponentType; isi: ReactNode }[] = [
+  { path: '/', judul: 'Jadwal', hanyaAdmin: false, Ikon: Kalender, isi: <Jadwal /> },
+  { path: '/pelanggan', judul: 'Pelanggan', hanyaAdmin: true, Ikon: Orang, isi: <Pelanggan /> },
+  { path: '/layanan', judul: 'Layanan', hanyaAdmin: true, Ikon: Botol, isi: <Layanan /> },
+  { path: '/bidan', judul: 'Bidan', hanyaAdmin: true, Ikon: Lencana, isi: <Bidan /> },
+  { path: '/rekap', judul: 'Rekap', hanyaAdmin: true, Ikon: Batang, isi: <Rekap /> },
+]
+
+const keluar = () => supabase.auth.signOut()
+
+function Rangka({ pengguna }: { pengguna: Pengguna }) {
+  // Menu hanya memudahkan. Pembatasan sebenarnya ada di database (RLS).
+  const boleh = halaman.filter((h) => !h.hanyaAdmin || pengguna.peran === 'admin')
+
+  const { pathname } = useLocation()
+  // Halaman ini dibuka dari Jadwal, jadi menunya tetap ditandai.
+  const diJadwal = /^\/(booking|belum-beres)/.test(pathname)
+  // Saat mengisi booking di HP, menu bawah disembunyikan agar tempatnya untuk isian.
+  const mengisi = /^\/booking\/(baru|[^/]+\/ubah)$/.test(pathname)
+
+  return (
+    <div className={`rangka${boleh.length > 1 ? ' ada-menu' : ''}${mengisi ? ' mengisi' : ''}`}>
+      <ScrollRestoration />
+      <header>
+        <img src={kaki} alt="" width="27" height="28" />
+        <strong>Bee Babyspa</strong>
+        <button className="tautan" popoverTarget="akun"><Orang />{pengguna.nama}</button>
+        <div id="akun" popover="auto">
+          <p>
+            <strong>{pengguna.nama}</strong>
+            <br />
+            Masuk sebagai {pengguna.peran}
+          </p>
+          <button className="kedua" onClick={keluar}>Keluar</button>
+        </div>
+      </header>
+      <main>
+        <Routes>
+          {boleh.map((h) => (
+            <Route key={h.path} path={h.path === '/' ? '/' : `${h.path}/*`} element={h.isi} />
+          ))}
+          <Route path="/belum-beres" element={<BelumBeres />} />
+          <Route path="/booking/:id" element={<RincianBooking />} />
+          {pengguna.peran === 'admin' && (
+            <>
+              <Route path="/booking/baru" element={<FormBooking />} />
+              <Route path="/booking/:id/ubah" element={<FormBooking />} />
+            </>
+          )}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      {boleh.length > 1 && (
+        <nav aria-label="Menu utama">
+          {boleh.map((h) => (
+            <NavLink
+              key={h.path}
+              to={h.path}
+              end={h.path === '/'}
+              className={({ isActive }) => (isActive || (diJadwal && h.path === '/') ? 'active' : undefined)}
+            >
+              <h.Ikon />
+              {h.judul}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+      <Kabar />
+    </div>
+  )
+}
+
+export function App() {
+  const auth = useAuth()
+
+  if (auth.status === 'memuat') return <p className="tengah">Memuat…</p>
+  if (auth.status === 'keluar') return <Masuk />
+  if (auth.status === 'ditolak') {
+    return (
+      <main className="tengah">
+        <p className="galat">{auth.pesan}</p>
+        <button onClick={keluar}>Keluar</button>
+      </main>
+    )
+  }
+  return <Rangka pengguna={auth.pengguna} />
+}
