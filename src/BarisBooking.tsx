@@ -3,23 +3,21 @@ import { AksiCepat } from './AksiCepat'
 import { lamaMenit, layananPerAnak, tulisJumlah, type Booking } from './booking'
 import { Jam, Rumah, Seru, Toko } from './Ikon'
 import { Status } from './Status'
-import { hariIni, keJam, keMenit, tulisLama, type Mepet } from './util'
+import { hariIni, keJam, keMenit, rupiah, tagihan, tulisLama, type Mepet } from './util'
 
 type Prop = {
   booking: Booking
   admin: boolean
   /** Menit sejak tengah malam (WIB). */
   sekarang: number
-  memuat: boolean
-  onBerubah: () => void
   penanda?: string | null
   bentrok?: string[]
   /** Jeda dari booking sebelumnya kurang dari saran. */
   mepet?: Mepet
 }
 
-/** Satu booking di daftar: isi singkat, dan langkah berikutnya jika belum beres. */
-export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, penanda, bentrok, mepet }: Prop) {
+/** Satu booking di daftar: isi singkat dan statusnya. Ketuk untuk bayar atau menandai selesai. */
+export function BarisBooking({ booking: b, admin, sekarang, penanda, bentrok, mepet }: Prop) {
   const akhir = keMenit(b.jam_mulai) + lamaMenit(b)
   const beres = b.status === 'batal' || (b.status === 'selesai' && b.status_bayar === 'lunas')
   const terlewat = b.status === 'dipesan' && (b.tanggal < hariIni() || (b.tanggal === hariIni() && akhir <= sekarang))
@@ -46,6 +44,7 @@ export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, p
             <>
               {layananPerAnak(b.booking_item).map(([anak, nama], i) => <span key={i}>{anak}: {nama.join(', ')}</span>)}
               {b.booking_item.length > 1 && <span><strong>{tulisJumlah(b)}</strong></span>}
+              {b.status === 'selesai' && <span><strong>Tagihan {rupiah(tagihan(b.booking_item, b.potongan, b.biaya_transport).total)}</strong></span>}
               <span className={b.lokasi === 'homecare' ? 'tempat homecare' : 'tempat'}>
                 {b.lokasi === 'homecare' ? <Rumah /> : <Toko />}
                 {b.lokasi === 'homecare' ? 'Homecare' : 'Outlet'}
@@ -55,7 +54,7 @@ export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, p
           )}
         </span>
       </Link>
-      <AksiCepat booking={b} admin={admin} sekarang={sekarang} memuat={memuat} onBerubah={onBerubah} />
+      <AksiCepat booking={b} sekarang={sekarang} />
     </li>
   )
 }
