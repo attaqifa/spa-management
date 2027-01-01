@@ -1,6 +1,6 @@
 import { ambilSemua } from './data'
 import { supabase } from './supabase'
-import { buatCsv, hariIni } from './util'
+import { buatCsv, hariIni, nomorNota } from './util'
 
 type Sel = string | number | boolean | null
 type Baris = Record<string, Sel | Record<string, Sel> | null>
@@ -25,7 +25,7 @@ export const EKSPOR: Tabel[] = [
     tabel: 'booking',
     pilih: '*, pelanggan(nama_ortu), pengguna(nama)',
     kolom: [
-      k('id'), k('tanggal'), k('jam_mulai'), k('pelanggan_id'), relasi('orang_tua', 'pelanggan', 'nama_ortu'),
+      k('id'), ['no_nota', (b) => nomorNota(b.nomor as number)], k('tanggal'), k('jam_mulai'), k('pelanggan_id'), relasi('orang_tua', 'pelanggan', 'nama_ortu'),
       relasi('bidan', 'pengguna', 'nama'), k('lokasi'), k('alamat_kunjungan'), k('status'), k('biaya_transport'),
       k('potongan'), k('status_bayar'), k('metode_bayar'), k('tanggal_bayar'), k('catatan'),
     ],

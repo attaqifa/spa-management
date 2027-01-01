@@ -28,4 +28,5 @@ export const Toko = gambar(<path d="M5 11v8.500h14V11M4 9.500 5.500 4.500h13L20 
 export const Pensil = gambar(<path d="m5 19 1-4L16 5l3 3L9 18zM14 7l3 3" />)
 export const Lembar = gambar(<path d="M6 4h12v16H6zM9 9h6M9 13h6" />)
 export const Unduh = gambar(<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14" />)
+export const Cetak = gambar(<><path d="M7 9V4h10v5M7 17H4.500V9h15v8H17" /><path d="M7 14h10v6H7z" /></>)
 export const Pin = gambar(<><path d="M12 21c4.5-4.3 7-7.7 7-11a7 7 0 1 0-14 0c0 3.3 2.5 6.7 7 11z" /><circle cx="12" cy="10" r="2.5" /></>)

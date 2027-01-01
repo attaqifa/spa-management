@@ -100,11 +100,13 @@ function Ringkasan({ rekap, banding }: { rekap: Hitungan; banding: ReactNode }) 
       {rekap.pemasukan > 0 && (
         <div className="belah" aria-hidden="true">
           {rekap.tunai > 0 && <i className="tunai" style={{ flexGrow: rekap.tunai }} />}
+          {rekap.qris > 0 && <i className="qris" style={{ flexGrow: rekap.qris }} />}
           {rekap.transfer > 0 && <i className="transfer" style={{ flexGrow: rekap.transfer }} />}
         </div>
       )}
       <dl className="tagihan">
         <div><dt className="tunai">Tunai</dt><dd>{rupiah(rekap.tunai)}</dd></div>
+        <div><dt className="qris">QRIS</dt><dd>{rupiah(rekap.qris)}</dd></div>
         <div><dt className="transfer">Transfer</dt><dd>{rupiah(rekap.transfer)}</dd></div>
         <div className="pisah"><dt>Kunjungan selesai</dt><dd>{rekap.kunjungan}</dd></div>
         <div><dt>Transport<small>Tidak dihitung sebagai pemasukan</small></dt><dd>{rupiah(rekap.transport)}</dd></div>

@@ -29,7 +29,7 @@ Hubungkan ke proyek. Ganti `REF_PROYEK` dengan 20 huruf di alamat dashboard (`su
 npx supabase link REF_PROYEK
 ```
 
-Lihat dulu apa yang akan dijalankan. Di proyek yang masih kosong harus muncul enam migrasi. Di proyek yang sudah berjalan, hanya yang belum pernah dikirim:
+Lihat dulu apa yang akan dijalankan. Di proyek yang masih kosong harus muncul delapan migrasi. Di proyek yang sudah berjalan, hanya yang belum pernah dikirim:
 
 ```powershell
 npx supabase db push --remote --dry-run
@@ -117,6 +117,9 @@ Kalau alamat ini suatu saat dilepas, hapus CNAME dulu, baru hapus dari Custom do
 - [ ] Admin membuat akun bidan dari halaman Bidan.
 - [ ] Admin menambah layanan, pelanggan, dan satu booking percobaan.
 - [ ] Bidan masuk dari HP lain, hanya melihat booking miliknya, lalu menandai selesai dan lunas.
+- [ ] Admin mengunggah gambar QRIS dan mengisi rekening di halaman Layanan, bagian Pembayaran dan nota. Nama usaha yang terbaca harus benar.
+- [ ] Bayar QRIS percobaan nominal kecil sampai uangnya masuk di BNI Merchant, dari minimal dua aplikasi bank atau dompet digital. Jika kode dengan nominal ditolak, pakai "Tampilkan tanpa nominal".
+- [ ] Nota tercetak pas di printer struk (58 atau 80 mm).
 - [ ] Angka di Rekap cocok.
 - [ ] Ekspor CSV terunduh dan bisa dibuka.
 - [ ] Halaman `/jam-kosong` terbuka tanpa login, dan tombol setelah memilih jam membuka chat ke nomor admin yang benar.

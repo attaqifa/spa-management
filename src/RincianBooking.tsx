@@ -6,11 +6,11 @@ import { useData } from './data'
 import { Gagal } from './Gagal'
 import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
-import { Chat, Jam, Lembar, Lencana, Pensil, Pin, Rumah, Tambah, Toko } from './Ikon'
+import { Cetak, Chat, Jam, Lembar, Lencana, Pensil, Pin, Rumah, Tambah, Toko } from './Ikon'
 import { Kembali } from './Kembali'
 import { Status } from './Status'
 import { supabase } from './supabase'
-import { idSah, rupiah, tagihan, tulisLama, tulisUmur } from './util'
+import { idSah, NAMA_METODE, rupiah, tagihan, tulisLama, tulisUmur } from './util'
 
 export function RincianBooking() {
   const { id = '' } = useParams()
@@ -106,7 +106,7 @@ export function RincianBooking() {
         </div>
         {b.status_bayar === 'lunas' && b.tanggal_bayar && (
           <div className="dibayar">
-            <dt>Lunas, {b.metode_bayar}</dt>
+            <dt>Lunas, {NAMA_METODE[b.metode_bayar!]}</dt>
             <dd>{tulisTanggal(b.tanggal_bayar, 'pendek')}</dd>
           </div>
         )}
@@ -114,8 +114,11 @@ export function RincianBooking() {
 
       <AksiBooking key={b.id} booking={b} admin={admin} memuat={memuat} onBerubah={muatUlang} />
 
+      {b.status_bayar === 'lunas' && b.status !== 'batal' && (
+        <div className="tombol"><Link className="tombol-kedua" to="nota"><Cetak />Cetak atau kirim nota</Link></div>
+      )}
       {admin && (
-        <div className="tombol">
+        <div className="tombol bawah-nota">
           <Link className="tombol-kedua" to="ubah"><Pensil />Ubah booking</Link>
           {b.status !== 'dipesan' && <Link className="tombol-kedua" to={`/booking/baru?pelanggan=${b.pelanggan_id}`}><Tambah />Booking lagi</Link>}
         </div>

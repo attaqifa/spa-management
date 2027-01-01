@@ -90,6 +90,17 @@ assert.equal((await ok(bidanA.klien.from('booking').update(batalkan).eq('id', mi
 await ok(admin.klien.from('booking').update(batalkan).eq('id', milikA.booking.id))
 assert.equal((await bayar()).status_bayar, 'belum')
 
+// QRIS, nomor nota, dan pengaturan pembayaran.
+await ok(bidanA.klien.rpc('catat_pembayaran', { p_booking: milikA.booking.id, p_metode: 'qris' }))
+assert.equal((await bayar()).metode_bayar, 'qris')
+assert.ok(milikA.booking.nomor > 0 && milikB.booking.nomor > milikA.booking.nomor, 'nomor nota berurutan')
+await ditolak(admin.klien.from('booking').update({ nomor: 1 }).eq('id', milikA.booking.id), 'nomor nota diubah')
+const ubahBayar = (klien, isi) => klien.from('pengaturan').update(isi).eq('id', true).select('id')
+assert.equal((await ok(ubahBayar(bidanA.klien, { no_rekening: '1', bank: 'x', nama_rekening: 'x' }))).length, 0, 'bidan mengganti rekening')
+assert.equal((await ok(ubahBayar(bidanA.klien, { qris: '000201' }))).length, 0, 'bidan mengganti QRIS')
+await ditolak(ubahBayar(admin.klien, { bank: 'BNI', no_rekening: '', nama_rekening: '' }), 'rekening tidak lengkap')
+await ditolak(ubahBayar(admin.klien, { qris: 'https://contoh.test' }), 'bukan QRIS')
+
 // Booking batal tidak bisa dibayar.
 await ok(bidanB.klien.rpc('tandai_status', { p_booking: milikB.booking.id, p_status: 'batal' }))
 await ditolak(bidanB.klien.rpc('catat_pembayaran', { p_booking: milikB.booking.id, p_metode: 'tunai' }), 'membayar booking batal')

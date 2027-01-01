@@ -1,4 +1,4 @@
-import { hariIni, jamSekarang, keJam, keMenit, tulisLama, type DataUmur } from './util'
+import { hariIni, jamSekarang, keJam, keMenit, NAMA_METODE, nomorNota, rupiah, tagihan, tulisLama, type DataUmur, type Metode } from './util'
 
 export type Item = {
   id: string
@@ -12,6 +12,8 @@ export type Item = {
 
 export type Booking = {
   id: string
+  /** Dasar nomor nota. */
+  nomor: number
   pelanggan_id: string
   bidan_id: string
   tanggal: string
@@ -22,7 +24,7 @@ export type Booking = {
   biaya_transport: number
   potongan: number
   status_bayar: 'belum' | 'lunas'
-  metode_bayar: 'tunai' | 'transfer' | null
+  metode_bayar: Metode | null
   tanggal_bayar: string | null
   catatan: string
   pelanggan: { nama_ortu: string; no_wa: string } | null
@@ -73,4 +75,21 @@ export function tautanWa(b: Booking) {
   const tempat = b.lokasi === 'homecare' ? `Bidan kami akan datang ke ${b.alamat_kunjungan}.` : 'Kami tunggu di outlet Bee Babyspa.'
   const pesan = `Halo ${b.pelanggan!.nama_ortu}, kami dari Bee Babyspa ingin mengingatkan jadwal ${layanan} pada ${tulisTanggal(b.tanggal)} pukul ${b.jam_mulai.slice(0, 5)}. ${tempat} Terima kasih.`
   return `${nomor}?text=${encodeURIComponent(pesan)}`
+}
+
+/** Nota berupa teks untuk dikirim ke pelanggan. Hanya untuk booking yang sudah lunas. */
+export function tautanNota(b: Booking) {
+  const baris = [
+    `*Nota Bee Babyspa ${nomorNota(b.nomor)}*`,
+    `${b.pelanggan!.nama_ortu}, kunjungan ${tulisTanggal(b.tanggal, 'pendek')}`,
+    '',
+    ...b.booking_item.map((i) => `${i.nama_layanan}${i.anak ? ` (${i.anak.nama})` : ''}: ${rupiah(i.harga)}`),
+    ...(b.potongan > 0 ? [`Potongan: −${rupiah(b.potongan)}`] : []),
+    ...(b.biaya_transport > 0 ? [`Transport: ${rupiah(b.biaya_transport)}`] : []),
+    `*Total: ${rupiah(tagihan(b.booking_item, b.potongan, b.biaya_transport).total)}*`,
+    `Lunas, ${NAMA_METODE[b.metode_bayar!]}, ${tulisTanggal(b.tanggal_bayar!, 'pendek')}`,
+    '',
+    'Terima kasih atas kunjungannya.',
+  ]
+  return `https://wa.me/${b.pelanggan!.no_wa}?text=${encodeURIComponent(baris.join('\n'))}`
 }
