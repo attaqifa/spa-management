@@ -6,10 +6,13 @@ import { useBelumBeres } from './BelumBeres'
 import { lamaMenit, PILIH_BOOKING, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
+import { Jejak } from './Jejak'
+import { Kosong } from './Kosong'
+import { Mulai } from './Mulai'
 import { PanahKanan, PanahKiri, Seru, Tambah } from './Ikon'
 import { PilihTanggal } from './PilihTanggal'
 import { supabase } from './supabase'
-import { BAGIAN_HARI, bagianHari, cariBentrok, geserTanggal, hariIni, jamSekarang, keMenit, seminggu, tulisLama } from './util'
+import { BAGIAN_HARI, bagianHari, cariBentrok, geserTanggal, hariIni, jamSekarang, keMenit, seminggu, tanggalAtauHariIni, tulisLama } from './util'
 
 const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 
@@ -18,7 +21,7 @@ export function Jadwal() {
   const admin = auth.status === 'masuk' && auth.pengguna.peran === 'admin'
   const [param, setParam] = useSearchParams()
   const sekarang = useMenitIni()
-  const tanggal = param.get('tanggal') || hariIni()
+  const tanggal = tanggalAtauHariIni(param.get('tanggal'))
   const iniHariIni = tanggal === hariIni()
   const minggu = seminggu(tanggal)
   const keTanggal = (t: string) => setParam({ tanggal: t }, { replace: true, preventScrollReset: true })
@@ -83,6 +86,7 @@ export function Jadwal() {
     />
   )
 
+  const semuaBeres = berlaku.length > 0 && perlu.length === 0
   const tampil = perlu.length > 0 ? perlu : (daftar ?? [])
   const kelompok = BAGIAN_HARI.map((w) => [w, tampil.filter((b) => bagianHari(b.jam_mulai) === w)] as const).filter(([, isi]) => isi.length > 0)
 
@@ -128,8 +132,16 @@ export function Jadwal() {
       <div className="ringkasan">
         <p role="status">
           {!daftar && !galat && 'Memuat…'}
-          {daftar && berlaku.length === 0 && (batal > 0 ? `Semua booking batal (${batal})` : 'Jadwal kosong')}
-          {berlaku.length > 0 && (
+          {/* Jadwal yang kosong sudah dijelaskan di bawahnya, jadi di sini hanya untuk pembaca layar. */}
+          {daftar?.length === 0 && <span className="tersembunyi">Belum ada booking</span>}
+          {berlaku.length === 0 && batal > 0 && `Semua booking batal (${batal})`}
+          {semuaBeres && (
+            <span className="tuntas">
+              <Jejak key={tanggal} gerak="tiba" />
+              {berlaku.length} booking, semua beres{batal > 0 && `, ${batal} batal`}
+            </span>
+          )}
+          {berlaku.length > 0 && !semuaBeres && (
             <>
               {berlaku.length} booking, {selesai.length} selesai
               {batal > 0 && `, ${batal} batal`}
@@ -151,7 +163,11 @@ export function Jadwal() {
       )}
 
       {daftar?.length === 0 && (
-        <p className="kosong">{admin ? 'Belum ada booking di tanggal ini.' : 'Tidak ada kunjungan untuk Anda di tanggal ini.'}</p>
+        admin ? <Mulai /> : (
+          <Kosong hias={<Jejak />} judul="Tidak ada kunjungan">
+            <p>Kunjungan yang ditugaskan ke Anda di tanggal ini akan tampil di sini.</p>
+          </Kosong>
+        )
       )}
 
       {daftar && daftar.length > 0 && (

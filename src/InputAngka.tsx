@@ -27,6 +27,8 @@ export function InputAngka({ onUbah, value, uang, ...prop }: Prop) {
 
   return (
     <input
+      // Sampai 999.999.999. Di atas itu kolom uang di database tidak muat.
+      maxLength={uang ? 11 : 4}
       {...prop}
       ref={isian}
       type="text"

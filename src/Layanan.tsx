@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useData } from './data'
 import { Gagal } from './Gagal'
+import { Jejak } from './Jejak'
+import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { PanahKanan, Pensil, Tambah } from './Ikon'
 import { InputAngka } from './InputAngka'
@@ -51,13 +53,18 @@ export function Layanan() {
       <div className="pita">
         <div className="kepala">
           <h1>Layanan</h1>
-          {diubah !== 'baru' && <button onClick={() => setDiubah('baru')}><Tambah />Layanan</button>}
+          {diubah !== 'baru' && data?.length !== 0 && <button onClick={() => setDiubah('baru')}><Tambah />Layanan</button>}
         </div>
       </div>
       {galat && <Gagal pesan={galat} onUlang={muatUlang} />}
       {!data && !galat && <Memuat />}
       {diubah === 'baru' && <FormLayanan awal={null} kategori={kategori} onSelesai={selesai} onBatal={() => setDiubah(null)} />}
-      {data?.length === 0 && !diubah && <p className="kosong">Belum ada layanan. Tambahkan nama, harga, dan durasinya agar bisa dipilih di booking.</p>}
+      {data?.length === 0 && !diubah && (
+        <Kosong hias={<Jejak />} judul="Belum ada layanan">
+          <p>Tambahkan nama, harga, dan durasinya agar bisa dipilih di booking.</p>
+          <button onClick={() => setDiubah('baru')}><Tambah />Layanan pertama</button>
+        </Kosong>
+      )}
       {aktif.length > 0 && (
         <div className="daftar padat">
           {kelompok.map(([k, isi]) => (
@@ -94,6 +101,7 @@ function FormLayanan({ awal, kategori, onSelesai, onBatal }: { awal: Baris | nul
   async function simpan(e: FormEvent) {
     e.preventDefault()
     setProses(true)
+    setPesan('')
     const isi = { nama: nama.trim(), kategori: dipilih === BARU ? buatan.trim() : dipilih, harga: Number(harga), durasi_menit: Number(durasi), aktif }
     const { error } = awal
       ? await supabase.from('layanan').update(isi).eq('id', awal.id)

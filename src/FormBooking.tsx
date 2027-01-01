@@ -3,6 +3,8 @@ import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams 
 import { lamaMenit, PILIH_BOOKING, rentang, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
+import { Jejak } from './Jejak'
+import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { PanahKanan, Rumah, Seru, Tambah, Toko } from './Ikon'
 import { InputAngka } from './InputAngka'
@@ -12,14 +14,15 @@ import { FormAnak, FormOrtu, saringPelanggan } from './Pelanggan'
 import { Pilih } from './Pilih'
 import { PilihLayanan, type BarisItem } from './PilihLayanan'
 import { supabase } from './supabase'
-import { BAGIAN_HARI, bagianHari, hariIni, keJam, keMenit, rupiah, tagihan, tulisWa, tumpangTindih } from './util'
+import { BAGIAN_HARI, bagianHari, idSah, keJam, keMenit, rupiah, tagihan, tanggalAtauHariIni, tulisWa, tumpangTindih } from './util'
 
 type Ortu = { id: string; nama_ortu: string; no_wa: string; alamat: string }
 type Pilihan = {
   anak: { id: string; nama: string }[]
   layanan: { id: string; nama: string; kategori: string; harga: number; durasi_menit: number; aktif: boolean }[]
   bidan: { id: string; nama: string }[]
-  ortu: Ortu
+  /** Kosong jika pelanggannya tidak ada lagi. */
+  ortu: Ortu | null
 }
 
 // 08.00 sampai 19.00 per 15 menit
@@ -33,15 +36,16 @@ export function FormBooking() {
   const { id } = useParams()
   const [param] = useSearchParams()
   const lama = useData<Booking[]>(
-    () => (id ? supabase.from('booking').select(PILIH_BOOKING).eq('id', id) : Promise.resolve({ data: [], error: null })),
+    () => (idSah(id) ? supabase.from('booking').select(PILIH_BOOKING).eq('id', id) : Promise.resolve({ data: [], error: null })),
     id ?? 'baru',
   )
-  const [dipilih, setDipilih] = useState(param.get('pelanggan'))
+  const [dipilih, setDipilih] = useState(() => (idSah(param.get('pelanggan')) ? param.get('pelanggan') : null))
 
-  if (lama.galat) return <Gagal pesan={lama.galat} onUlang={lama.muatUlang} />
-  if (!lama.data) return <Memuat />
+  if (lama.galat || !lama.data) {
+    return <><div className="pita"><Kembali ke="/" /></div>{lama.galat ? <Gagal pesan={lama.galat} onUlang={lama.muatUlang} /> : <Memuat />}</>
+  }
   const awal = id ? lama.data.find((b) => b.id === id) : null
-  if (awal === undefined) return <><Kembali ke="/" /><p className="kosong">Booking tidak ditemukan.</p></>
+  if (awal === undefined) return <><div className="pita"><Kembali ke="/" /></div><Kosong judul="Booking tidak ditemukan"><p>Tautannya mungkin salah.</p></Kosong></>
 
   const pelangganId = awal?.pelanggan_id ?? dipilih
   return (
@@ -55,7 +59,7 @@ export function FormBooking() {
           key={pelangganId}
           awal={awal}
           pelangganId={pelangganId}
-          tanggalAwal={param.get('tanggal') || hariIni()}
+          tanggalAwal={tanggalAtauHariIni(param.get('tanggal'))}
           onGantiPelanggan={awal ? undefined : () => setDipilih(null)}
         />
       ) : (
@@ -69,13 +73,21 @@ function PilihPelanggan({ onPilih }: { onPilih: (id: string) => void }) {
   const [tambah, setTambah] = useState(false)
   const [cari, setCari] = useState('')
   const kata = cari.replace(/[,()%*_\\"]/g, '').trim()
-  const { data, galat, muatUlang } = useData<Ortu[]>(() => {
+  const { data, basi, galat, muatUlang } = useData<Ortu[]>(() => {
     let q = supabase.from('pelanggan').select('*').order('nama_ortu').limit(kata ? 20 : AWAL)
     if (kata) q = q.or(saringPelanggan(kata))
     return q
   }, kata)
 
   if (tambah) return <FormOrtu awal={null} isianAwal={cari} onSelesai={onPilih} onBatal={() => setTambah(false)} />
+  if (data?.length === 0 && !kata && !basi) {
+    return (
+      <Kosong hias={<Jejak />} judul="Belum ada pelanggan">
+        <p>Mulai dari data orang tua, lalu anak dan jadwalnya.</p>
+        <button type="button" onClick={() => setTambah(true)}><Tambah />Pelanggan baru</button>
+      </Kosong>
+    )
+  }
 
   return (
     <>
@@ -84,7 +96,8 @@ function PilihPelanggan({ onPilih }: { onPilih: (id: string) => void }) {
         <button type="button" className="kedua" onClick={() => setTambah(true)}><Tambah />Pelanggan baru</button>
       </div>
       {galat && <Gagal pesan={galat} onUlang={muatUlang} />}
-      {data?.length === 0 && <p>{kata ? `“${kata}” belum terdaftar.` : 'Belum ada pelanggan.'}</p>}
+      {!data && !galat && <Memuat />}
+      {data?.length === 0 && kata && !basi && !galat && <p className="catatan">“{kata}” belum terdaftar. Ketuk Pelanggan baru untuk menambahkannya.</p>}
       <ul className="daftar padat">
         {data?.map((p) => (
           <li key={p.id}>
@@ -111,7 +124,7 @@ type PropIsian = {
 function Isian(prop: PropIsian) {
   const { data, galat, muatUlang } = useData<Pilihan>(async () => {
     const [ortu, anak, layanan, bidan] = await Promise.all([
-      supabase.from('pelanggan').select('*').eq('id', prop.pelangganId).single(),
+      supabase.from('pelanggan').select('*').eq('id', prop.pelangganId).maybeSingle(),
       supabase.from('anak').select('id, nama').eq('pelanggan_id', prop.pelangganId).order('nama'),
       supabase.from('layanan').select('*').order('nama'),
       supabase.from('pengguna').select('id, nama').eq('bisa_ditugaskan', true).eq('aktif', true).order('nama'),
@@ -123,29 +136,38 @@ function Isian(prop: PropIsian) {
 
   if (galat) return <Gagal pesan={galat} onUlang={muatUlang} />
   if (!data) return <Memuat />
+  const { ortu } = data
+  if (!ortu) {
+    return (
+      <Kosong judul="Pelanggan tidak ditemukan">
+        <p>Tautannya mungkin salah.</p>
+        {prop.onGantiPelanggan && <button type="button" onClick={prop.onGantiPelanggan}>Pilih pelanggan lain</button>}
+      </Kosong>
+    )
+  }
   // Saat aplikasi baru dipakai, layanan atau bidan bisa belum ada.
   if (!prop.awal && (data.bidan.length === 0 || !data.layanan.some((l) => l.aktif))) {
     const tanpaLayanan = !data.layanan.some((l) => l.aktif)
     return (
-      <div className="kosong">
-        <p>{tanpaLayanan ? 'Belum ada layanan yang aktif, jadi booking belum bisa dibuat.' : 'Belum ada bidan yang bisa ditugaskan, jadi booking belum bisa dibuat.'}</p>
+      <Kosong judul={tanpaLayanan ? 'Belum ada layanan yang aktif' : 'Belum ada bidan yang bisa ditugaskan'}>
+        <p>Booking baru bisa dibuat setelah itu diisi.</p>
         <Link className="tombol-utama" to={tanpaLayanan ? '/layanan' : '/bidan'}>{tanpaLayanan ? 'Buka Layanan' : 'Buka Bidan'}</Link>
-      </div>
+      </Kosong>
     )
   }
   if (data.anak.length === 0) {
     return (
       <>
-        <p>Tambahkan anak {data.ortu.nama_ortu} dulu, lalu lanjut ke jadwal.</p>
+        <p>Tambahkan anak {ortu.nama_ortu} dulu, lalu lanjut ke jadwal.</p>
         <FormAnak pelangganId={prop.pelangganId} awal={null} onSelesai={muatUlang} onBatal={prop.onGantiPelanggan} />
       </>
     )
   }
-  return <Formulir {...prop} pilihan={data} />
+  return <Formulir {...prop} pilihan={data} ortu={ortu} />
 }
 
-function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan }: PropIsian & { pilihan: Pilihan }) {
-  const { ortu, anak, layanan } = pilihan
+function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, ortu }: PropIsian & { pilihan: Pilihan; ortu: Ortu }) {
+  const { anak, layanan } = pilihan
   const pindah = useNavigate()
   const adaRiwayat = useLocation().key !== 'default'
   // Bidan semula tetap tampil walau sudah nonaktif, agar booking lama bisa diubah.

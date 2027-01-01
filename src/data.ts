@@ -25,22 +25,24 @@ export const lupakanData = () => ingatan.clear()
  * Dengan `ingat`, data terakhir untuk kunci itu langsung tampil sambil mengambil yang terbaru.
  */
 export function useData<T>(ambil: () => Hasil<T>, kunci: string, ingat = false) {
-  const [data, setData] = useState<T | null>(null)
-  const [galat, setGalat] = useState('')
+  // Hasil dan kegagalan dicatat bersama kuncinya, supaya tidak terbaca sebagai milik kunci lain.
+  const [hasil, setHasil] = useState<{ kunci: string; data: T | null } | null>(null)
+  const [gagal, setGagal] = useState<string | null>(null)
   const [versi, setVersi] = useState(0)
   // Hanya untuk muat ulang. Pemuatan pertama terlihat dari `data` yang masih null.
   const [memuat, setMemuat] = useState(false)
 
   useEffect(() => {
     let batal = false
-    ambil().then(({ data, error }) => {
+    const selesai = (error: unknown, data: T | null) => {
       if (batal) return
       setMemuat(false)
-      setGalat(error ? 'Gagal memuat data. Periksa koneksi lalu coba lagi.' : '')
+      setGagal(error ? kunci : null)
       if (error) return
       if (ingat) ingatan.set(kunci, data)
-      setData(data)
-    })
+      setHasil({ kunci, data })
+    }
+    ambil().then(({ data, error }) => selesai(error, data), (sebab) => selesai(sebab ?? true, null))
     return () => {
       batal = true
     }
@@ -48,9 +50,16 @@ export function useData<T>(ambil: () => Hasil<T>, kunci: string, ingat = false) 
   }, [kunci, versi])
 
   const muatUlang = useCallback(() => {
-    setGalat('')
+    setGagal(null)
     setMemuat(true)
     setVersi((v) => v + 1)
   }, [])
-  return { data: ingat ? ((ingatan.get(kunci) as T | undefined) ?? null) : data, galat, memuat, muatUlang }
+  return {
+    data: ingat ? ((ingatan.get(kunci) as T | undefined) ?? null) : (hasil?.data ?? null),
+    /** Data masih milik kunci sebelumnya, misalnya hasil pencarian sebelum huruf terakhir diketik. */
+    basi: !ingat && hasil?.kunci !== kunci,
+    galat: gagal === kunci ? 'Gagal memuat data. Periksa koneksi lalu coba lagi.' : '',
+    memuat,
+    muatUlang,
+  }
 }

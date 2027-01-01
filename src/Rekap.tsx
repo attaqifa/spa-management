@@ -6,10 +6,11 @@ import { EKSPOR, unduh } from './ekspor'
 import { Gagal } from './Gagal'
 import { Grafik } from './Grafik'
 import { PanahAtas, PanahBawah, PanahKanan, PanahKiri, Unduh } from './Ikon'
+import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { PilihTanggal } from './PilihTanggal'
 import { supabase } from './supabase'
-import { geserBulan, geserTanggal, hariIni, hitungRekap, rentangBulan, rupiah, seminggu, type BookingRekap } from './util'
+import { geserBulan, geserTanggal, hariIni, hitungRekap, rentangBulan, rupiah, seminggu, tanggalAtauHariIni, type BookingRekap } from './util'
 
 type Hitungan = ReturnType<typeof hitungRekap>
 
@@ -20,7 +21,7 @@ export function Rekap() {
   // Periode disimpan di alamat, jadi tidak hilang saat kembali dari halaman lain.
   const [param, setParam] = useSearchParams()
   const mode = param.get('periode') === 'hari' ? 'hari' : 'bulan'
-  const tanggal = param.get('tanggal') || hariIni()
+  const tanggal = tanggalAtauHariIni(param.get('tanggal'))
   const atur = (periode: string, t: string) => setParam({ periode, tanggal: t }, { replace: true, preventScrollReset: true })
   const setTanggal = (t: string) => atur(mode, t)
 
@@ -164,7 +165,13 @@ function GrafikMinggu({ rekap, minggu, tanggal, onPilih }: { rekap: Hitungan; mi
 
 function GrafikBulan({ rekap, bulan }: { rekap: Hitungan; bulan: string }) {
   const [pilih, setPilih] = useState<string | null>(null)
-  if (rekap.perHari.length === 0) return <p className="kosong">Belum ada kunjungan selesai atau pembayaran di bulan ini.</p>
+  if (rekap.perHari.length === 0) {
+    return (
+      <Kosong judul="Belum ada pemasukan">
+        <p>Grafik per hari muncul setelah ada kunjungan selesai atau pembayaran di bulan ini.</p>
+      </Kosong>
+    )
+  }
 
   const isi = new Map(rekap.perHari.map((h) => [h.tanggal, h]))
   const tertinggi = rekap.perHari.reduce((a, b) => (b.pemasukan > a.pemasukan ? b : a))
@@ -219,6 +226,15 @@ function GrafikBulan({ rekap, bulan }: { rekap: Hitungan; bulan: string }) {
 
 function Ekspor() {
   const [pesan, setPesan] = useState('')
+  const [proses, setProses] = useState<string | null>(null)
+
+  async function mulai(t: (typeof EKSPOR)[number]) {
+    setProses(t.tabel)
+    setPesan('')
+    const berhasil = await unduh(t).catch(() => false)
+    setProses(null)
+    if (!berhasil) setPesan(`Gagal mengunduh ${t.judul}. Periksa koneksi lalu coba lagi.`)
+  }
 
   return (
     <details className="ekspor">
@@ -226,9 +242,9 @@ function Ekspor() {
       <p>Berisi seluruh data, bukan hanya periode di atas. Simpan seminggu sekali.</p>
       <div className="tombol">
         {EKSPOR.map((t) => (
-          <button key={t.tabel} className="kedua" onClick={async () => setPesan((await unduh(t)) ? '' : `Gagal mengunduh ${t.judul}. Periksa koneksi lalu coba lagi.`)}>
+          <button key={t.tabel} className="kedua" disabled={proses !== null} onClick={() => mulai(t)}>
             <Unduh />
-            {t.judul}
+            {proses === t.tabel ? 'Mengunduh…' : t.judul}
           </button>
         ))}
       </div>

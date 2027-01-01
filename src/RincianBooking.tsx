@@ -4,22 +4,26 @@ import { useAuth } from './auth'
 import { lamaMenit, perluDiingatkan, PILIH_BOOKING, rentang, tautanPeta, tautanWa, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
+import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { Chat, Jam, Lembar, Lencana, Pensil, Pin, Rumah, Tambah, Toko } from './Ikon'
 import { Kembali } from './Kembali'
 import { Status } from './Status'
 import { supabase } from './supabase'
-import { rupiah, tagihan, tulisUmur } from './util'
+import { idSah, rupiah, tagihan, tulisUmur } from './util'
 
 export function RincianBooking() {
   const { id = '' } = useParams()
   const auth = useAuth()
   const admin = auth.status === 'masuk' && auth.pengguna.peran === 'admin'
-  const { data, galat, memuat, muatUlang } = useData<Booking[]>(() => supabase.from('booking').select(PILIH_BOOKING).eq('id', id), id)
+  const { data, galat, memuat, muatUlang } = useData<Booking[]>(
+    () => (idSah(id) ? supabase.from('booking').select(PILIH_BOOKING).eq('id', id) : Promise.resolve({ data: [], error: null })),
+    id,
+  )
   const b = data?.[0]
 
-  if (!data) return galat ? <Gagal pesan={galat} onUlang={muatUlang} /> : <Memuat />
-  if (!b) return <><Kembali ke="/" /><p className="kosong">Booking tidak ditemukan.</p></>
+  if (!data) return <><div className="pita"><Kembali ke="/" /></div>{galat ? <Gagal pesan={galat} onUlang={muatUlang} /> : <Memuat />}</>
+  if (!b) return <><div className="pita"><Kembali ke="/" /></div><Kosong judul="Booking tidak ditemukan"><p>Tautannya mungkin salah, atau booking ini bukan untuk akun Anda.</p></Kosong></>
 
   const { layanan, total } = tagihan(b.booking_item, b.potongan, b.biaya_transport)
 

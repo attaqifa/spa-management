@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bagianHari, buatCsv, cariBentrok, geserBulan, geserTanggal, hariIni, hitungRekap, jamSekarang, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, selisihBulan, skalaAtas, tagihan, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
+import { bagianHari, buatCsv, cariBentrok, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamSekarang, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
 
 const booking = (isi: Partial<BookingRekap>): BookingRekap => ({
   tanggal: '2027-01-10', status: 'selesai', status_bayar: 'lunas', metode_bayar: 'tunai',
@@ -135,4 +135,11 @@ test('bagian hari dan lama', () => {
 test('angka grafik', () => {
   assert.deepEqual([0, 75000, 575000, 999999, 1250000].map(rupiahRingkas), ['0', '75rb', '575rb', '1jt', '1,3jt'])
   assert.deepEqual([0, 100000, 575000, 840000, 1100000].map(skalaAtas), [1, 100000, 600000, 1000000, 2000000])
+})
+
+test('tanggal dan id dari alamat halaman diperiksa', () => {
+  assert.equal(tanggalAtauHariIni('2028-02-29'), '2028-02-29')
+  for (const salah of [null, '', 'abc', '2027-02-30', '2027-13-01', '2027-1-1']) assert.equal(tanggalAtauHariIni(salah), hariIni())
+  assert.equal(idSah('7d37de47-3eaa-4566-891f-85c920b2fcea'), true)
+  for (const salah of [null, undefined, '', 'abc', '7d37de47']) assert.equal(idSah(salah), false)
 })

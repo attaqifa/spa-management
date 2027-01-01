@@ -18,7 +18,9 @@ export function Masuk() {
       setPesan(
         error.code === 'invalid_credentials'
           ? 'Email atau password salah.'
-          : 'Tidak bisa masuk. Periksa koneksi lalu coba lagi.',
+          : error.status === 429
+            ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
+            : 'Tidak bisa masuk. Periksa koneksi lalu coba lagi.',
       )
     }
     setProses(false)

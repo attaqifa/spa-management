@@ -10,17 +10,28 @@ import { supabase } from './supabase'
 type Baris = { id: string; nama: string; peran: 'admin' | 'bidan'; bisa_ditugaskan: boolean; aktif: boolean }
 
 export function Bidan() {
-  const { data, galat, muatUlang } = useData<Baris[]>(
+  const { data, galat, memuat, muatUlang } = useData<Baris[]>(
     () => supabase.from('pengguna').select('*').order('peran').order('nama'),
     'pengguna',
   )
   const [tambah, setTambah] = useState(false)
   const [pesan, setPesan] = useState('')
+  const [proses, setProses] = useState(false)
+  // Sakelar langsung mengikuti ketukan, lalu mengikuti data lagi setelah tersimpan atau gagal.
+  const [tujuan, setTujuan] = useState<{ id: string; nyala: boolean } | null>(null)
+  const sibuk = proses || memuat
+  const nyala = (id: string, semula: boolean) => (sibuk && tujuan?.id === id ? tujuan.nyala : semula)
 
-  async function ubah(id: string, isi: Partial<Baris>) {
+  async function ubah(id: string, isi: Partial<Baris>, nilai: boolean) {
+    // Tidak memakai `disabled`, supaya fokus keyboard tidak lepas dari sakelar.
+    if (sibuk) return
+    setTujuan({ id, nyala: nilai })
+    setProses(true)
     const { error } = await supabase.from('pengguna').update(isi).eq('id', id)
+    setProses(false)
     setPesan(error ? 'Gagal menyimpan. Periksa koneksi lalu coba lagi.' : '')
-    if (!error) kabarkan('Perubahan tersimpan.')
+    if (error) setTujuan(null)
+    else kabarkan('Perubahan tersimpan.')
     muatUlang()
   }
 
@@ -45,6 +56,9 @@ export function Bidan() {
           onBatal={() => setTambah(false)}
         />
       )}
+      {data && !tambah && !data.some((p) => p.peran === 'bidan') && (
+        <p className="catatan">Belum ada akun bidan. Dengan akunnya, bidan bisa melihat dan menandai kunjungannya sendiri.</p>
+      )}
       <ul className="daftar">
         {data?.map((p) => (
           <li key={p.id} className={p.aktif ? 'kartu' : 'kartu nonaktif'}>
@@ -55,12 +69,12 @@ export function Bidan() {
             </span>
             {p.peran === 'admin' ? (
               <label className="saklar">
-                <input type="checkbox" role="switch" checked={p.bisa_ditugaskan} onChange={(e) => ubah(p.id, { bisa_ditugaskan: e.target.checked })} />
+                <input type="checkbox" role="switch" aria-busy={sibuk} checked={nyala(p.id, p.bisa_ditugaskan)} onChange={(e) => ubah(p.id, { bisa_ditugaskan: e.target.checked }, e.target.checked)} />
                 Bisa ditugaskan sebagai bidan
               </label>
             ) : (
               <label className="saklar">
-                <input type="checkbox" role="switch" checked={p.aktif} onChange={(e) => ubah(p.id, { aktif: e.target.checked })} />
+                <input type="checkbox" role="switch" aria-busy={sibuk} checked={nyala(p.id, p.aktif)} onChange={(e) => ubah(p.id, { aktif: e.target.checked }, e.target.checked)} />
                 Bisa masuk dan ditugaskan
               </label>
             )}

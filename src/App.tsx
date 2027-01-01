@@ -1,14 +1,16 @@
-import type { ComponentType, ReactNode } from 'react'
+import { useEffect, type ComponentType, type ReactNode } from 'react'
 import { NavLink, Navigate, Route, Routes, ScrollRestoration, useLocation } from 'react-router-dom'
 import kaki from './aset/kaki.svg'
 import { useAuth, type Pengguna } from './auth'
 import { BelumBeres } from './BelumBeres'
 import { Bidan } from './Bidan'
 import { FormBooking } from './FormBooking'
+import { Gagal } from './Gagal'
 import { Jadwal } from './Jadwal'
 import { RincianBooking } from './RincianBooking'
 import { Batang, Botol, Kalender, Lencana, Orang } from './Ikon'
-import { Kabar } from './Kabar'
+import { Jejak } from './Jejak'
+import { Kabar, kabarkan } from './Kabar'
 import { Layanan } from './Layanan'
 import { Masuk } from './Masuk'
 import { Pelanggan } from './Pelanggan'
@@ -23,13 +25,30 @@ const halaman: { path: string; judul: string; hanyaAdmin: boolean; Ikon: Compone
   { path: '/rekap', judul: 'Rekap', hanyaAdmin: true, Ikon: Batang, isi: <Rekap /> },
 ]
 
-const keluar = () => supabase.auth.signOut()
+async function keluar() {
+  const { error } = await supabase.auth.signOut()
+  if (error) kabarkan('Belum bisa keluar. Periksa koneksi lalu coba lagi.')
+}
+
+/** Judul tab, supaya beberapa tab dan riwayat browser bisa dibedakan. */
+function judulHalaman(pathname: string) {
+  if (pathname === '/booking/baru') return 'Booking baru'
+  if (pathname.startsWith('/booking/')) return pathname.endsWith('/ubah') ? 'Ubah booking' : 'Rincian booking'
+  if (pathname === '/belum-beres') return 'Belum beres'
+  return halaman.find((h) => h.path !== '/' && pathname.startsWith(h.path))?.judul ?? 'Jadwal'
+}
 
 function Rangka({ pengguna }: { pengguna: Pengguna }) {
   // Menu hanya memudahkan. Pembatasan sebenarnya ada di database (RLS).
   const boleh = halaman.filter((h) => !h.hanyaAdmin || pengguna.peran === 'admin')
 
   const { pathname } = useLocation()
+  useEffect(() => {
+    document.title = `${judulHalaman(pathname)} · Bee Babyspa`
+    return () => {
+      document.title = 'Bee Babyspa'
+    }
+  }, [pathname])
   // Halaman ini dibuka dari Jadwal, jadi menunya tetap ditandai.
   const diJadwal = /^\/(booking|belum-beres)/.test(pathname)
   // Saat mengisi booking di HP, menu bawah disembunyikan agar tempatnya untuk isian.
@@ -90,13 +109,24 @@ function Rangka({ pengguna }: { pengguna: Pengguna }) {
 export function App() {
   const auth = useAuth()
 
-  if (auth.status === 'memuat') return <p className="tengah">Memuat…</p>
+  if (auth.status === 'memuat') return <main className="tengah" role="status"><Jejak gerak="jalan" /><p>Memuat…</p></main>
   if (auth.status === 'keluar') return <Masuk />
+  if (auth.status === 'gagal') {
+    return (
+      <main className="tengah">
+        <Gagal pesan="Gagal memuat akun. Periksa koneksi lalu coba lagi." onUlang={auth.ulangi} />
+        <button className="tautan" onClick={keluar}>Keluar</button>
+        <Kabar />
+      </main>
+    )
+  }
   if (auth.status === 'ditolak') {
     return (
       <main className="tengah">
         <p className="galat">{auth.pesan}</p>
+        <p>Hubungi admin untuk mengaktifkannya lagi.</p>
         <button onClick={keluar}>Keluar</button>
+        <Kabar />
       </main>
     )
   }

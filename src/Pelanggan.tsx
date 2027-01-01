@@ -3,6 +3,8 @@ import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { PILIH_BOOKING, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
+import { Jejak } from './Jejak'
+import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { Chat, PanahKanan, Pensil, Tambah } from './Ikon'
 import { InputAngka } from './InputAngka'
@@ -11,7 +13,7 @@ import { Kembali } from './Kembali'
 import { Pilih } from './Pilih'
 import { Status } from './Status'
 import { supabase } from './supabase'
-import { hariIni, normalkanWa, tulisUmur, tulisWa, umurBulan, type DataUmur } from './util'
+import { hariIni, idSah, normalkanWa, tulisUmur, tulisWa, umurBulan, type DataUmur } from './util'
 
 type Ortu = { id: string; nama_ortu: string; no_wa: string; alamat: string }
 type Anak = DataUmur & { id: string; nama: string }
@@ -43,27 +45,38 @@ function Daftar() {
   // Buang karakter yang bermakna khusus di filter PostgREST.
   const kata = cari.replace(/[,()%*_\\"]/g, '').trim()
 
-  const { data, galat, muatUlang } = useData<Ortu[]>(() => {
+  const { data, basi, galat, muatUlang } = useData<Ortu[]>(() => {
     let q = supabase.from('pelanggan').select('*').order('nama_ortu').limit(BATAS)
     if (kata) q = q.or(saringPelanggan(kata))
     return q
   }, kata)
+  const belumAda = data?.length === 0 && !kata && !basi
 
   return (
     <>
       <div className="pita">
         <div className="kepala">
           <h1>Pelanggan</h1>
-          {!tambah && <button onClick={() => setTambah(true)}><Tambah />Pelanggan</button>}
+          {!tambah && !belumAda && <button onClick={() => setTambah(true)}><Tambah />Pelanggan</button>}
         </div>
-        {!tambah && (
+        {!tambah && !belumAda && (
           <input type="search" aria-label="Cari pelanggan" placeholder="Cari nama atau nomor WA" value={cari} onChange={(e) => setCari(e.target.value)} />
         )}
       </div>
       {tambah && <FormOrtu awal={null} isianAwal={cari} onSelesai={(id) => pindah(id)} onBatal={() => setTambah(false)} />}
       {galat && <Gagal pesan={galat} onUlang={muatUlang} />}
       {!data && !galat && <Memuat />}
-      {data?.length === 0 && <p className="kosong">{kata ? `“${kata}” tidak ditemukan.` : 'Belum ada pelanggan. Tambahkan yang pertama.'}</p>}
+      {belumAda && !tambah && (
+        <Kosong hias={<Jejak />} judul="Belum ada pelanggan">
+          <p>Simpan nama, nomor WhatsApp, dan data anak sekali saja, lalu pakai lagi di setiap booking.</p>
+          <button onClick={() => setTambah(true)}><Tambah />Pelanggan pertama</button>
+        </Kosong>
+      )}
+      {data?.length === 0 && kata && !basi && !galat && !tambah && (
+        <Kosong judul={`“${kata}” tidak ditemukan`}>
+          <p>Periksa ejaannya, atau ketuk tombol Pelanggan untuk menambahkannya.</p>
+        </Kosong>
+      )}
       <ul className="daftar padat">
         {data?.slice(0, semua || kata ? undefined : AWAL).map((p) => (
           <li key={p.id}>
@@ -84,7 +97,9 @@ function Daftar() {
 }
 
 function Rincian() {
-  const { id = '' } = useParams()
+  const alamat = useParams().id
+  // Id yang salah bentuk diganti id yang pasti tidak ada, supaya hasilnya "tidak ditemukan".
+  const id = idSah(alamat) ? alamat : '00000000-0000-0000-0000-000000000000'
   const ortu = useData<Ortu[]>(() => supabase.from('pelanggan').select('*').eq('id', id), id)
   const anak = useData<Anak[]>(() => supabase.from('anak').select('*').eq('pelanggan_id', id).order('nama'), id)
   const riwayat = useData<Booking[]>(
@@ -119,9 +134,8 @@ function Rincian() {
         )}
       </div>
       {ortu.galat && <Gagal pesan={ortu.galat} onUlang={ortu.muatUlang} />}
-      {anak.galat && <Gagal pesan={anak.galat} onUlang={anak.muatUlang} />}
       {!ortu.data && !ortu.galat && <Memuat />}
-      {ortu.data?.length === 0 && <p>Pelanggan tidak ditemukan.</p>}
+      {ortu.data?.length === 0 && <Kosong judul="Pelanggan tidak ditemukan"><p>Tautannya mungkin salah.</p></Kosong>}
       {p && (
         <>
           {ubahOrtu ? (
@@ -152,7 +166,9 @@ function Rincian() {
             {anakDiubah !== 'baru' && <button className="tautan" onClick={() => setAnakDiubah('baru')}><Tambah />Anak</button>}
           </div>
           {anakDiubah === 'baru' && formAnak(null)}
-          {anak.data?.length === 0 && <p>Belum ada data anak.</p>}
+          {anak.galat && <Gagal pesan={anak.galat} onUlang={anak.muatUlang} />}
+          {!anak.data && !anak.galat && <Memuat baris={1} />}
+          {anak.data?.length === 0 && anakDiubah !== 'baru' && <p className="catatan">Belum ada data anak. Diperlukan saat membuat booking.</p>}
           <ul className="daftar">
             {anak.data?.map((a) => (
               <li key={a.id}>
@@ -171,7 +187,8 @@ function Rincian() {
 
           <h2>Riwayat booking</h2>
           {riwayat.galat && <Gagal pesan={riwayat.galat} onUlang={riwayat.muatUlang} />}
-          {riwayat.data?.length === 0 && <p>Belum ada booking.</p>}
+          {!riwayat.data && !riwayat.galat && <Memuat baris={1} />}
+          {riwayat.data?.length === 0 && <p className="catatan">Belum pernah booking.</p>}
           <ul className="daftar">
             {riwayat.data?.slice(0, semua ? undefined : RIWAYAT).map((b) => (
               <li key={b.id}>
@@ -221,8 +238,14 @@ export function FormOrtu({ awal, isianAwal = '', onSelesai, onBatal }: PropOrtu)
     setProses(true)
     // `e` kosong berarti admin sudah melihat peringatan nomor kembar dan tetap ingin menyimpan.
     if (e && no_wa !== awal?.no_wa) {
-      const { data } = await supabase.from('pelanggan').select('*').eq('no_wa', no_wa).limit(1)
-      if (data?.[0]) {
+      const { data, error } = await supabase.from('pelanggan').select('*').eq('no_wa', no_wa).limit(1)
+      // Jangan lanjut menyimpan tanpa tahu nomornya kembar atau tidak.
+      if (error) {
+        setPesan('Gagal memeriksa nomor. Periksa koneksi lalu coba lagi.')
+        setProses(false)
+        return
+      }
+      if (data[0]) {
         setKembar(data[0])
         setProses(false)
         return
@@ -310,6 +333,7 @@ export function FormAnak({ pelangganId, awal, onSelesai, onBatal }: { pelangganI
       return
     }
     setProses(true)
+    setPesan('')
     const isi = { pelanggan_id: pelangganId, nama: nama.trim(), ...dataUmur() }
     const { error } = awal
       ? await supabase.from('anak').update(isi).eq('id', awal.id)
@@ -323,10 +347,17 @@ export function FormAnak({ pelangganId, awal, onSelesai, onBatal }: { pelangganI
   }
 
   async function hapus() {
+    setProses(true)
+    setPesan('')
     const { error } = await supabase.from('anak').delete().eq('id', awal!.id)
+    setProses(false)
+    setYakinHapus(false)
     // 23503: masih dipakai oleh booking
-    if (error) setPesan(error.code === '23503' ? 'Tidak bisa dihapus karena sudah punya booking.' : 'Gagal menghapus.')
-    else onSelesai()
+    if (error) setPesan(error.code === '23503' ? 'Tidak bisa dihapus karena sudah punya booking.' : 'Gagal menghapus. Periksa koneksi lalu coba lagi.')
+    else {
+      kabarkan('Data anak dihapus.')
+      onSelesai()
+    }
   }
 
   return (
@@ -363,7 +394,7 @@ export function FormAnak({ pelangganId, awal, onSelesai, onBatal }: { pelangganI
         <button type="submit" disabled={proses}>{proses ? 'Menyimpan…' : 'Simpan'}</button>
         {onBatal && <button type="button" className="tautan" onClick={onBatal}>Batal</button>}
         {awal && (
-          <button type="button" className="tautan bahaya" onClick={yakinHapus ? hapus : () => setYakinHapus(true)}>
+          <button type="button" className="tautan bahaya" disabled={proses} onClick={yakinHapus ? hapus : () => setYakinHapus(true)}>
             {yakinHapus ? 'Ya, hapus' : 'Hapus'}
           </button>
         )}

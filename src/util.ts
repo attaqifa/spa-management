@@ -17,6 +17,15 @@ export function skalaAtas(terbesar: number): number {
 export const hariIni = (sekarang = new Date()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(sekarang)
 
+/** Tanggal dari alamat halaman bisa salah ketik. Yang tidak ada di kalender diganti hari ini. */
+export function tanggalAtauHariIni(teks: string | null): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(teks ?? '') ? new Date(`${teks}T00:00:00Z`) : null
+  return d && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === teks ? teks : hariIni()
+}
+
+/** Id dari alamat halaman. Database menolak yang bentuknya salah, dan itu bukan masalah koneksi. */
+export const idSah = (id: string | null | undefined): id is string => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id ?? '')
+
 /** Jam sekarang di zona WIB, format HH:MM. */
 export const jamSekarang = (sekarang = new Date()) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }).format(sekarang)

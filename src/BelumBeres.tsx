@@ -3,6 +3,8 @@ import { BarisBooking } from './BarisBooking'
 import { PILIH_BOOKING, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
+import { Jejak } from './Jejak'
+import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { Kembali } from './Kembali'
 import { supabase } from './supabase'
@@ -46,7 +48,7 @@ export function BelumBeres() {
       </div>
       {galat && <Gagal pesan={galat} onUlang={muatUlang} />}
       {!data && !galat && <Memuat />}
-      {data?.length === 0 && <p className="kosong">Semua booking sudah beres.</p>}
+      {data?.length === 0 && <Kosong hias={<Jejak gerak="tiba" />} judul="Semua booking sudah beres" />}
       {perTanggal.map((t) => (
         <section key={t} className="tunggakan">
           <h2>{t === hariIni() ? 'Hari ini' : tulisTanggal(t)}</h2>
