@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import kaki from './aset/kaki.svg'
 import nama from './aset/nama.svg'
 import { tulisTanggal } from './booking'
@@ -70,7 +70,8 @@ export function JamKosong() {
             />
 
             <h2>{tulisTanggal(tanggal)}</h2>
-            <div className="minggu" role="group" aria-label="Pilih hari">
+            <div className="minggu" role="group" aria-label="Pilih hari" style={{ '--ke': geser - awalMinggu } as CSSProperties}>
+              <i className="penanda" aria-hidden="true" />
               <button className="tautan" aria-label="7 hari sebelumnya" disabled={awalMinggu === 0} onClick={() => setGeser(awalMinggu - 7)}><PanahKiri /></button>
               {Array.from({ length: 7 }, (_, i) => {
                 const n = awalMinggu + i

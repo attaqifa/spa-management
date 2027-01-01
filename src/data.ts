@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { jamSekarang, keMenit } from './util'
 
 type Hasil<T> = PromiseLike<{ data: T | null; error: { message: string } | null }>
 
@@ -19,6 +20,8 @@ export async function ambilSemua<T>(halaman: (dari: number, sampai: number) => H
 // Data terakhir per kunci, agar kembali ke Jadwal atau pindah hari tidak mulai dari layar kosong.
 const ingatan = new Map<string, unknown>()
 export const lupakanData = () => ingatan.clear()
+/** Menyimpan data yang sudah ada di tangan, supaya halaman berikutnya langsung berisi. */
+export const titipData = (kunci: string, data: unknown) => void ingatan.set(kunci, data)
 
 /**
  * Memuat data Supabase. `kunci` menentukan kapan dimuat ulang.
@@ -58,8 +61,20 @@ export function useData<T>(ambil: () => Hasil<T>, kunci: string, ingat = false) 
     data: ingat ? ((ingatan.get(kunci) as T | undefined) ?? null) : (hasil?.data ?? null),
     /** Data masih milik kunci sebelumnya, misalnya hasil pencarian sebelum huruf terakhir diketik. */
     basi: !ingat && hasil?.kunci !== kunci,
+    /** Sudah dicocokkan dengan database, bukan hanya dari ingatan. */
+    segar: hasil?.kunci === kunci,
     galat: gagal === kunci ? 'Gagal memuat data. Periksa koneksi lalu coba lagi.' : '',
     memuat,
     muatUlang,
   }
+}
+
+/** Menit sejak tengah malam (WIB), diperbarui selama halaman terbuka. */
+export function useMenitIni() {
+  const [menit, setMenit] = useState(() => keMenit(jamSekarang()))
+  useEffect(() => {
+    const id = setInterval(() => setMenit(keMenit(jamSekarang())), 30_000)
+    return () => clearInterval(id)
+  }, [])
+  return menit
 }

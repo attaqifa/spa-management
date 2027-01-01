@@ -56,7 +56,7 @@ export function BelumBeres() {
             {data!
               .filter((b) => b.tanggal === t)
               .map((b) => (
-                <BarisBooking key={b.id} booking={b} admin={admin} sekarang={keMenit(jamSekarang())} />
+                <BarisBooking key={b.id} booking={b} admin={admin} sekarang={keMenit(jamSekarang())} onBerubah={muatUlang} />
               ))}
           </ul>
         </section>
