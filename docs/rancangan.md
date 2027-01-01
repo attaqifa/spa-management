@@ -1,0 +1,151 @@
+# Rancangan Aplikasi Manajemen Bee Baby Spa
+
+Status: **draf, menunggu persetujuan**. Belum ada kode yang ditulis.
+
+## 1. Tujuan
+
+Web untuk operasional harian Bee Baby Spa: mencatat booking, pelanggan, layanan, pembayaran, dan melihat rekap. Nyaman dipakai di HP.
+
+Satu outlet. Saat ini satu bidan, bisa ditambah. Data mulai dari kosong.
+
+**Belum termasuk:** pengingat WhatsApp otomatis, mode offline, DP atau cicilan, tarif transport per zona atau per km, banyak outlet.
+
+## 2. Teknologi
+
+| Bagian | Pilihan |
+|---|---|
+| Web | React, Vite, TypeScript (file statis) |
+| Database dan login | Supabase (paket Free, region Singapura) |
+| Pembuatan akun bidan | Supabase Edge Function |
+| Hosting web | Cloudflare (paket Free) |
+
+## 3. Peran dan hak akses
+
+| Kemampuan | Admin | Bidan |
+|---|:---:|:---:|
+| Buat dan ubah booking | ✅ | ❌ |
+| Lihat jadwal | semua | miliknya saja |
+| Lihat data pelanggan | semua | pelanggan di booking miliknya |
+| Tandai selesai atau batal | ✅ | booking miliknya |
+| Catat pembayaran (jadi lunas) | ✅ | booking miliknya |
+| Koreksi atau batalkan pembayaran | ✅ | ❌ |
+| Kelola pelanggan, layanan, harga, akun bidan | ✅ | ❌ |
+| Rekap dan ekspor data | ✅ | ❌ |
+
+Bidan melihat total tagihan di booking miliknya karena perlu menagih. Halaman rekap tidak tersedia untuknya.
+
+Satu akun admin bisa sekaligus ditandai sebagai bidan, sehingga bisa dipilih di booking.
+
+## 4. Struktur data
+
+Semua uang disimpan sebagai bilangan bulat rupiah.
+
+**pengguna**: id (dari Supabase Auth), nama, peran (`admin` / `bidan`), bisa_ditugaskan, aktif
+
+**pelanggan**: id, nama_ortu, no_wa, alamat
+
+**anak**: id, pelanggan_id, nama, tanggal_lahir *(opsional)*, umur_perkiraan_bulan *(opsional)*, umur_dicatat_pada
+- Wajib salah satu: tanggal lahir atau umur perkiraan.
+
+**layanan**: id, nama, harga, durasi_menit, aktif
+- Layanan tidak dihapus, hanya dinonaktifkan.
+
+**booking**: id, pelanggan_id, bidan_id, tanggal, jam_mulai, lokasi (`outlet` / `homecare`), alamat_kunjungan, status (`dipesan` / `selesai` / `batal`), biaya_transport, potongan, status_bayar (`belum` / `lunas`), metode_bayar (`tunai` / `transfer`), tanggal_bayar, catatan
+
+**booking_item**: id, booking_id, anak_id, layanan_id, nama_layanan, harga, durasi_menit
+- Nama, harga, dan durasi **disalin** saat booking dibuat, jadi perubahan harga tidak mengubah booking lama.
+
+## 5. Aturan bisnis
+
+**Booking**
+- Satu booking untuk satu orang tua, berisi satu atau lebih pasangan anak dan layanan.
+- Jam mulai 08.00 sampai 19.00. Selesai boleh lewat jam 19.00.
+- Homecare: alamat terisi otomatis dari data pelanggan dan bisa diubah. Transport diketik manual.
+- Outlet: transport selalu 0.
+
+**Jadwal bentrok**
+- Lama booking = jumlah durasi semua item (dikerjakan berurutan).
+- Bentrok jika bidan yang sama punya booking lain yang waktunya tumpang tindih, dan statusnya bukan `batal`.
+- Hanya **peringatan**. Admin tetap bisa menyimpan.
+
+**Tagihan**
+- Layanan bersih = jumlah harga item − potongan.
+- Total tagihan = layanan bersih + transport.
+- Potongan tidak boleh melebihi jumlah harga item.
+
+**Pembayaran**
+- Sekali bayar penuh.
+- Saat ditandai lunas, metode wajib dipilih. Tanggal bayar terisi hari ini dan bisa dikoreksi admin.
+- Booking lunas yang dibatalkan memunculkan peringatan. Setelah uang dikembalikan, admin mengubahnya jadi `belum`.
+
+**Umur**
+- Dari tanggal lahir: dihitung otomatis.
+- Dari umur perkiraan: bertambah sejak tanggal dicatat, dan ditandai "perkiraan".
+
+## 6. Rekap
+
+Tersedia per hari dan per bulan.
+
+| Angka | Dasar hitung |
+|---|---|
+| Jumlah kunjungan | booking berstatus `selesai`, menurut **tanggal booking** |
+| Pemasukan | layanan bersih dari booking `lunas`, menurut **tanggal bayar** |
+| Transport | transport dari booking `lunas`, menurut tanggal bayar. **Tidak masuk pemasukan** |
+| Rincian pemasukan | tunai dan transfer |
+| Belum dibayar | tagihan booking `selesai` yang masih `belum` |
+
+## 7. Halaman
+
+| Halaman | Isi | Akses |
+|---|---|---|
+| Masuk | email dan password | semua |
+| Jadwal (beranda) | daftar booking per tanggal, status dan pembayaran | semua |
+| Detail booking | rincian, tombol chat WA, selesai, batal, lunas | semua |
+| Form booking | pilih pelanggan, anak, layanan, bidan, waktu, lokasi | admin |
+| Pelanggan | cari, tambah, ubah, data anak, riwayat booking | admin |
+| Layanan | tambah, ubah harga dan durasi, nonaktifkan | admin |
+| Bidan | buat akun, nonaktifkan | admin |
+| Rekap | harian dan bulanan, ekspor CSV | admin |
+
+## 8. Keamanan
+
+Data pelanggan berisi alamat, nomor WA, dan data anak.
+
+- Hak akses ditegakkan di database dengan Row Level Security, bukan hanya disembunyikan di tampilan.
+- Bidan mengubah status dan pembayaran lewat fungsi database khusus, sehingga tidak bisa mengubah harga atau jadwal.
+- Pendaftaran mandiri dimatikan. Akun hanya dibuat admin.
+- Admin pertama dibuat manual di dashboard Supabase.
+- Kunci rahasia (`service_role`) hanya ada di Edge Function, tidak pernah di web.
+
+## 9. Backup
+
+Paket Free Supabase tidak menyediakan backup otomatis. Admin mengekspor CSV dari halaman Rekap, disarankan seminggu sekali.
+
+Ekspor CSV adalah salinan data, bukan pemulihan sekali klik.
+
+## 10. Tahapan pengerjaan
+
+| Tahap | Isi | Selesai jika |
+|---|---|---|
+| 1 | Proyek, database, hak akses, login | admin dan bidan bisa masuk, bidan tidak bisa membaca data di luar haknya |
+| 2 | Layanan, pelanggan, anak, akun bidan | data bisa ditambah dan diubah dari HP |
+| 3 | Booking dan jadwal | booking tersimpan, peringatan bentrok muncul, harga lama tidak berubah |
+| 4 | Pembayaran dan tampilan bidan | bidan bisa menandai selesai dan lunas di booking miliknya |
+| 5 | Rekap dan ekspor | angka cocok dengan data contoh yang dihitung manual |
+| 6 | Deploy | bisa dibuka di HP lewat alamat Cloudflare |
+
+## 11. Asumsi yang perlu kamu cek
+
+Hal berikut belum kita bahas, jadi saya isi dengan dugaan:
+
+1. **Satu booking = satu kunjungan**, walaupun berisi dua anak.
+2. Zona waktu **WIB**.
+3. Pilihan jam per **15 menit**.
+4. Tidak ada jeda perjalanan otomatis untuk homecare.
+5. Potongan mengurangi pemasukan layanan, bukan transport.
+
+## 12. Yang dibutuhkan dari kamu
+
+- Akun dan proyek **Supabase** (tahap 1).
+- Akun **Cloudflare** (tahap 6).
+- Daftar layanan dan harga, boleh diisi sendiri lewat aplikasi.
