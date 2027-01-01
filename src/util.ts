@@ -95,20 +95,52 @@ type BookingJadwal = {
   booking_item: { durasi_menit: number }[]
 }
 
-const TANPA_JEDA: Jeda = { persiapan_menit: 0, perjalanan_menit: 0 }
+const lamaJadwal = (b: BookingJadwal) => b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
 
-/** Dari booking satu hari: id booking yang bentrok, dengan jam mulai lawannya. Dengan `jeda`, yang jaraknya kurang ikut dihitung. */
-export function cariBentrok(daftar: BookingJadwal[], jeda = TANPA_JEDA): Map<string, string[]> {
-  const lama = (b: BookingJadwal) => b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
-  const berlaku = daftar.filter((b) => b.status !== 'batal')
+/** Menit kosong di antara dua jadwal. Negatif jika bertabrakan. */
+export const jarakMenit = (mulaiA: string, durasiA: number, mulaiB: string, durasiB: number) =>
+  Math.max(keMenit(mulaiB) - keMenit(mulaiA) - durasiA, keMenit(mulaiA) - keMenit(mulaiB) - durasiB)
+
+const sebidan = (daftar: BookingJadwal[], a: BookingJadwal) =>
+  daftar.filter((b) => b.id !== a.id && b.bidan_id === a.bidan_id && b.status !== 'batal')
+
+/** Dari booking satu hari: id booking yang bertabrakan, dengan jam mulai lawannya. Keduanya ditandai. */
+export function cariBentrok(daftar: BookingJadwal[]): Map<string, string[]> {
   const hasil = new Map<string, string[]>()
-  for (const a of berlaku) {
-    const lawan = berlaku.filter(
-      (b) => b.id !== a.id && b.bidan_id === a.bidan_id && tumpangTindih(a.jam_mulai, lama(a), b.jam_mulai, lama(b), jedaAntara(jeda, a.lokasi, b.lokasi)),
-    )
+  for (const a of daftar.filter((b) => b.status !== 'batal')) {
+    const lawan = sebidan(daftar, a).filter((b) => tumpangTindih(a.jam_mulai, lamaJadwal(a), b.jam_mulai, lamaJadwal(b)))
     if (lawan.length > 0) hasil.set(a.id, lawan.map((b) => b.jam_mulai.slice(0, 5)))
   }
   return hasil
+}
+
+export type Mepet = { jam: string; jarak: number; saran: number }
+
+/**
+ * Booking yang jaraknya kurang dari jeda yang disarankan, tanpa bertabrakan.
+ * Satu jarak satu tanda: hanya booking yang belakangan, dengan booking terdekat sebelumnya.
+ */
+export function cariMepet(daftar: BookingJadwal[], jeda: Jeda): Map<string, Mepet> {
+  const hasil = new Map<string, Mepet>()
+  for (const a of daftar.filter((b) => b.status !== 'batal')) {
+    const [terdekat] = sebidan(daftar, a)
+      .filter((b) => b.jam_mulai < a.jam_mulai)
+      .map((b) => ({
+        jam: b.jam_mulai.slice(0, 5),
+        jarak: jarakMenit(a.jam_mulai, lamaJadwal(a), b.jam_mulai, lamaJadwal(b)),
+        saran: jedaAntara(jeda, a.lokasi, b.lokasi),
+      }))
+      .filter((m) => m.jarak >= 0 && m.jarak < m.saran)
+      .sort((x, y) => x.jarak - y.jarak)
+    if (terdekat) hasil.set(a.id, terdekat)
+  }
+  return hasil
+}
+
+/** Jam kosong terdekat sebelum dan sesudah `jam`. `daftar` harus urut. */
+export function saranJam(daftar: string[], jam: string, kosong: (jam: string) => boolean): string[] {
+  const bisa = daftar.filter(kosong)
+  return [bisa.filter((j) => j < jam).at(-1), bisa.find((j) => j > jam)].filter((j) => j !== undefined)
 }
 
 export function tagihan(item: { harga: number }[], potongan: number, transport: number) {

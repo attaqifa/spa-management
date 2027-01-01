@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bagianHari, buatCsv, cariBentrok, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamRingkas, jamSekarang, jedaAntara, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
+import { bagianHari, buatCsv, cariBentrok, cariMepet, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamRingkas, jamSekarang, jarakMenit, jedaAntara, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, saranJam, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
 
 const booking = (isi: Partial<BookingRekap>): BookingRekap => ({
   tanggal: '2027-01-10', status: 'selesai', status_bayar: 'lunas', metode_bayar: 'tunai',
@@ -167,5 +167,22 @@ test('jeda persiapan dan perjalanan', () => {
   const hari = [b('a', '09:00', 'outlet'), b('b', '10:15', 'outlet'), b('c', '11:45', 'homecare')]
   assert.equal(cariBentrok(hari).size, 0)
   // a ke b cukup 15 menit, b ke c hanya 30 dari 45 menit.
-  assert.deepEqual([...cariBentrok(hari, jeda)], [['b', ['11:45']], ['c', ['10:15']]])
+  assert.deepEqual([...cariMepet(hari, jeda)], [['c', { jam: '10:15', jarak: 30, saran: 45 }]], 'hanya yang belakangan')
+  // Yang bertabrakan hanya masuk cariBentrok, tidak ikut disebut mepet.
+  const tabrakan = [b('a', '09:00', 'outlet'), b('b', '09:30', 'outlet')]
+  assert.equal(cariMepet(tabrakan, jeda).size, 0)
+  assert.deepEqual([...cariBentrok(tabrakan)], [['a', ['09:30']], ['b', ['09:00']]])
+  // Tanpa jeda sama sekali tetap mepet, bukan bentrok.
+  assert.equal(cariMepet([b('a', '09:00', 'outlet'), b('b', '10:00', 'outlet')], jeda).get('b')!.jarak, 0)
+  // Tiga berurutan: satu tanda per booking, dengan yang terdekat sebelumnya.
+  const rapat = [b('a', '09:00', 'outlet'), b('b', '10:00', 'outlet'), b('c', '11:00', 'homecare')]
+  assert.deepEqual([...cariMepet(rapat, jeda)].map(([id, m]) => [id, m.jam]), [['b', '09:00'], ['c', '10:00']])
+})
+
+test('jarak dan saran jam', () => {
+  assert.deepEqual([jarakMenit('09:00', 60, '10:15', 60), jarakMenit('10:15', 60, '09:00', 60), jarakMenit('09:00', 60, '09:30', 60)], [15, 15, -30])
+  const jam = ['08:00', '09:00', '10:00', '11:00']
+  assert.deepEqual(saranJam(jam, '09:30', () => true), ['09:00', '10:00'])
+  assert.deepEqual(saranJam(jam, '09:00', (j) => j !== '08:00'), ['10:00'], 'tanpa jam kosong sebelumnya')
+  assert.deepEqual(saranJam(jam, '09:00', () => false), [])
 })

@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { AksiCepat } from './AksiCepat'
 import { lamaMenit, layananPerAnak, tulisJumlah, type Booking } from './booking'
-import { Rumah, Seru, Toko } from './Ikon'
+import { Jam, Rumah, Seru, Toko } from './Ikon'
 import { Status } from './Status'
-import { hariIni, keJam, keMenit } from './util'
+import { hariIni, keJam, keMenit, tulisLama, type Mepet } from './util'
 
 type Prop = {
   booking: Booking
@@ -14,8 +14,8 @@ type Prop = {
   onBerubah: () => void
   penanda?: string | null
   bentrok?: string[]
-  /** Tidak bentrok, tetapi jedanya kurang. */
-  mepet?: string[]
+  /** Jeda dari booking sebelumnya kurang dari saran. */
+  mepet?: Mepet
 }
 
 /** Satu booking di daftar: isi singkat, dan langkah berikutnya jika belum beres. */
@@ -37,7 +37,9 @@ export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, p
             <Status booking={b} kini={penanda ?? (terlewat ? 'Belum ditandai selesai' : null)}>
               {/* Hanya selama masih bisa dihindari. */}
               {bentrok && !beres && !terlewat && <span className="cap bentrok"><Seru />Bentrok dengan {bentrok.join(', ')}</span>}
-              {mepet && mepet.length > 0 && !beres && !terlewat && <span className="cap bentrok"><Seru />Jeda kurang dengan {mepet.join(', ')}</span>}
+              {mepet && !beres && !terlewat && (
+                <span className="cap mepet"><Jam />{mepet.jarak === 0 ? 'Tanpa jeda' : `Jeda ${tulisLama(mepet.jarak)}`} setelah {mepet.jam}, saran {tulisLama(mepet.saran)}</span>
+              )}
             </Status>
           </span>
           {!beres && (
