@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bagianHari, buatCsv, cariBentrok, cariMepet, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamRingkas, jamSekarang, jarakMenit, jedaAntara, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, saranJam, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
+import { bacaQris, bagianHari, buatCsv, cariBentrok, cariMepet, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamRingkas, jamSekarang, jarakMenit, jedaAntara, keJam, nomorNota, normalkanWa, qrisNominal, seminggu, perKategori, rentangBulan, rupiahRingkas, saranJam, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
 
 const booking = (isi: Partial<BookingRekap>): BookingRekap => ({
   tanggal: '2027-01-10', status: 'selesai', status_bayar: 'lunas', metode_bayar: 'tunai',
@@ -23,7 +23,7 @@ test('rekap cocok dengan hitungan manual', () => {
   const r = hitungRekap(data, ...rentangBulan('2027-01'))
   assert.deepEqual(
     { ...r, perHari: undefined },
-    { kunjungan: 3, pemasukan: 250000, transport: 20000, tunai: 150000, transfer: 100000, belumDibayar: 110000, perHari: undefined },
+    { kunjungan: 3, pemasukan: 250000, transport: 20000, tunai: 150000, qris: 0, transfer: 100000, belumDibayar: 110000, perHari: undefined },
   )
   assert.deepEqual(r.perHari, [
     { tanggal: '2027-01-02', kunjungan: 0, pemasukan: 100000, transport: 0 },
@@ -185,4 +185,22 @@ test('jarak dan saran jam', () => {
   assert.deepEqual(saranJam(jam, '09:30', () => true), ['09:00', '10:00'])
   assert.deepEqual(saranJam(jam, '09:00', (j) => j !== '08:00'), ['10:00'], 'tanpa jam kosong sebelumnya')
   assert.deepEqual(saranJam(jam, '09:00', () => false), [])
+})
+
+test('QRIS statis ditambah nominal', () => {
+  // Nilai uji baku CRC-16/CCITT-FALSE dihitung terpisah, supaya tidak menguji rumus dengan dirinya sendiri.
+  const statis = '00020101021126490016ID.CO.CONTOH.WWW01189360000000000000000303UMI5204729853033605802ID5915BEE BABYSPA UJI6006MALANG61056511163042097'
+  assert.deepEqual(bacaQris(statis), { nama: 'BEE BABYSPA UJI', kota: 'MALANG' })
+  const isi = qrisNominal(statis, 125000)
+  assert.equal(isi, '00020101021226490016ID.CO.CONTOH.WWW01189360000000000000000303UMI52047298530336054061250005802ID5915BEE BABYSPA UJI6006MALANG61056511163048006')
+  assert.match(bacaQris(isi) && JSON.stringify(bacaQris(isi)), /satu transaksi/, 'yang bernominal tidak boleh disimpan sebagai QRIS statis')
+  assert.equal(qrisNominal(statis, 0), statis)
+  for (const salah of ['', 'https://contoh.test', statis.slice(0, -1), 'x' + statis]) assert.ok('galat' in bacaQris(salah), salah)
+  assert.match(JSON.stringify(bacaQris(statis.replace('MALANG', 'MALANK'))), /rusak/)
+  assert.equal(nomorNota(12), 'BB-00012')
+})
+
+test('rekap memisahkan QRIS', () => {
+  const r = hitungRekap([booking({ metode_bayar: 'qris' }), booking({})], '2027-01-01', '2027-01-31')
+  assert.deepEqual([r.tunai, r.qris, r.transfer, r.pemasukan], [100000, 100000, 0, 200000])
 })

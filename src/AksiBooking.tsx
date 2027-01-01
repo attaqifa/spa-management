@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { catatBayar, pesanGalat, tandaiStatus, type Metode } from './aksi'
+import { catatBayar, pesanGalat, tandaiStatus } from './aksi'
 import { tulisTanggal, type Booking } from './booking'
+import { CaraBayar } from './CaraBayar'
 import { Centang, PanahKanan, Silang, Uang } from './Ikon'
 import { Pilih } from './Pilih'
 import { supabase } from './supabase'
-import { hariIni, rupiah, tagihan } from './util'
+import { hariIni, NAMA_METODE, rupiah, tagihan, type Metode } from './util'
 
 type Hasil = PromiseLike<{ error: { code?: string } | null }>
 type Aksi = 'selesai' | 'batal' | 'lunas' | 'dipesan' | 'koreksi' | 'belum'
@@ -27,7 +28,8 @@ export function AksiBooking({ booking: b, admin, memuat, onBerubah }: Prop) {
   const wadah = useRef<HTMLElement>(null)
 
   const nama = b.pelanggan?.nama_ortu ?? 'ini'
-  const total = rupiah(tagihan(b.booking_item, b.potongan, b.biaya_transport).total)
+  const jumlah = tagihan(b.booking_item, b.potongan, b.biaya_transport).total
+  const total = rupiah(jumlah)
   const lunas = b.status_bayar === 'lunas'
   const sibuk = proses !== null || memuat
 
@@ -59,17 +61,18 @@ export function AksiBooking({ booking: b, admin, memuat, onBerubah }: Prop) {
     <div className="kartu">
       <Pilih
         label={`Terima pembayaran ${total}`}
-        opsi={[{ nilai: 'tunai', judul: 'Tunai' }, { nilai: 'transfer', judul: 'Transfer' }]}
+        opsi={[{ nilai: 'tunai', judul: 'Tunai' }, { nilai: 'qris', judul: 'QRIS' }, { nilai: 'transfer', judul: 'Transfer' }]}
         nilai={metode}
         onUbah={setMetode}
         disabled={sibuk}
       />
+      {metode && metode !== 'tunai' && <CaraBayar key={metode} metode={metode} total={jumlah} booking={b} admin={admin} />}
       <button
         className="tagih"
         disabled={sibuk || !metode}
-        onClick={() => metode && jalankan('lunas', () => catatBayar(b.id, metode), `Pembayaran ${total} tercatat lunas, ${metode}.`)}
+        onClick={() => metode && jalankan('lunas', () => catatBayar(b.id, metode), `Pembayaran ${total} tercatat lunas, ${NAMA_METODE[metode]}.`)}
       >
-        {label('lunas', metode ? `Tandai lunas, ${metode}` : 'Pilih tunai atau transfer')}
+        {label('lunas', !metode ? 'Pilih cara bayar' : metode === 'tunai' ? 'Tandai lunas, tunai' : 'Uang sudah masuk, tandai lunas')}
       </button>
       {!admin && <p className="catatan">Setelah ditandai lunas, hanya admin yang bisa mengoreksi.</p>}
     </div>
@@ -115,7 +118,7 @@ export function AksiBooking({ booking: b, admin, memuat, onBerubah }: Prop) {
           }
           onTidak={tutupKonfirmasi}
         >
-          Catatan {b.metode_bayar} pada {b.tanggal_bayar && tulisTanggal(b.tanggal_bayar)} akan dihapus.
+          Catatan {b.metode_bayar && NAMA_METODE[b.metode_bayar]} pada {b.tanggal_bayar && tulisTanggal(b.tanggal_bayar)} akan dihapus.
         </Konfirmasi>
       )}
 
@@ -205,6 +208,7 @@ function KoreksiBayar({ booking: b, sibuk, tombol, onSimpan }: PropKoreksi) {
           Metode
           <select value={metode} onChange={(e) => setMetode(e.target.value as Metode)}>
             <option value="tunai">Tunai</option>
+            <option value="qris">QRIS</option>
             <option value="transfer">Transfer</option>
           </select>
         </label>

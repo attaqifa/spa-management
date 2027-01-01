@@ -148,11 +148,63 @@ export function tagihan(item: { harga: number }[], potongan: number, transport: 
   return { layanan, total: layanan - potongan + transport }
 }
 
+export type Metode = 'tunai' | 'qris' | 'transfer'
+export const NAMA_METODE: Record<Metode, string> = { tunai: 'tunai', qris: 'QRIS', transfer: 'transfer' }
+
+/** 12 menjadi BB-00012. */
+export const nomorNota = (nomor: number) => `BB-${String(nomor).padStart(5, '0')}`
+
+/** Isi QRIS berupa deretan: 2 angka kode, 2 angka panjang, lalu nilainya. */
+function pecahQris(teks: string): [string, string][] | null {
+  const hasil: [string, string][] = []
+  for (let i = 0; i < teks.length; ) {
+    const kepala = teks.slice(i, i + 4)
+    const panjang = Number(kepala.slice(2))
+    const nilai = teks.slice(i + 4, i + 4 + panjang)
+    if (!/^\d{4}$/.test(kepala) || panjang === 0 || nilai.length < panjang) return null
+    hasil.push([kepala.slice(0, 2), nilai])
+    i += 4 + panjang
+  }
+  return hasil
+}
+
+/** CRC-16/CCITT-FALSE, empat huruf terakhir di setiap QRIS. */
+function crcQris(teks: string): string {
+  let crc = 0xffff
+  for (let i = 0; i < teks.length; i++) {
+    crc ^= teks.charCodeAt(i) << 8
+    for (let b = 0; b < 8; b++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0')
+}
+
+/** Memeriksa QRIS statis dan membaca nama usahanya, supaya admin tahu kodenya benar. */
+export function bacaQris(teks: string): { nama: string; kota: string } | { galat: string } {
+  const isi = new Map(pecahQris(teks))
+  if (isi.get('00') !== '01' || isi.get('58') !== 'ID' || isi.get('53') !== '360' || !isi.get('59')) return { galat: 'Kode QR ini bukan QRIS.' }
+  if (isi.get('63')?.toUpperCase() !== crcQris(teks.slice(0, -4))) return { galat: 'Isi QRIS rusak. Coba gambar lain.' }
+  if (isi.get('01') === '12' || isi.has('54')) return { galat: 'QRIS ini hanya untuk satu transaksi. Pakai QRIS statis, yang ditempel di kasir.' }
+  return { nama: isi.get('59')!, kota: isi.get('60') ?? '' }
+}
+
+/** QRIS statis ditambah nominal, supaya pelanggan tidak mengetik sendiri. */
+export function qrisNominal(qris: string, total: number): string {
+  const isi = pecahQris(qris)
+  if (!isi || total <= 0) return qris
+  const baru = isi.filter(([kode]) => !['01', '54', '63'].includes(kode))
+  baru.push(['01', '12'], ['54', String(total)])
+  const teks = baru
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([kode, nilai]) => `${kode}${String(nilai.length).padStart(2, '0')}${nilai}`)
+    .join('') + '6304'
+  return teks + crcQris(teks)
+}
+
 export type BookingRekap = {
   tanggal: string
   status: 'dipesan' | 'selesai' | 'batal'
   status_bayar: 'belum' | 'lunas'
-  metode_bayar: 'tunai' | 'transfer' | null
+  metode_bayar: Metode | null
   tanggal_bayar: string | null
   potongan: number
   biaya_transport: number
@@ -168,7 +220,7 @@ const nol = () => ({ kunjungan: 0, pemasukan: 0, transport: 0 })
  */
 export function hitungRekap(daftar: BookingRekap[], awal: string, akhir: string) {
   const dalam = (tanggal: string | null): tanggal is string => tanggal !== null && tanggal >= awal && tanggal <= akhir
-  const total = { ...nol(), tunai: 0, transfer: 0, belumDibayar: 0 }
+  const total = { ...nol(), tunai: 0, qris: 0, transfer: 0, belumDibayar: 0 }
   const hari = new Map<string, ReturnType<typeof nol>>()
   const baris = (tanggal: string) => {
     if (!hari.has(tanggal)) hari.set(tanggal, nol())

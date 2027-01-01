@@ -14,6 +14,7 @@ import { Jejak } from './Jejak'
 import { Kabar, kabarkan } from './Kabar'
 import { Layanan } from './Layanan'
 import { Masuk } from './Masuk'
+import { Nota } from './Nota'
 import { Pelanggan } from './Pelanggan'
 import { Rekap } from './Rekap'
 import { supabase } from './supabase'
@@ -34,6 +35,7 @@ async function keluar() {
 /** Judul tab, supaya beberapa tab dan riwayat browser bisa dibedakan. */
 function judulHalaman(pathname: string) {
   if (pathname === '/booking/baru') return 'Booking baru'
+  if (/^\/booking\/[^/]+\/nota$/.test(pathname)) return 'Nota'
   if (pathname.startsWith('/booking/')) return pathname.endsWith('/ubah') ? 'Ubah booking' : 'Rincian booking'
   if (pathname === '/akun') return 'Pengaturan akun'
   if (pathname === '/belum-beres') return 'Belum beres'
@@ -81,6 +83,7 @@ function Rangka({ pengguna }: { pengguna: Pengguna }) {
           <Route path="/akun" element={<Akun />} />
           <Route path="/belum-beres" element={<BelumBeres />} />
           <Route path="/booking/:id" element={<RincianBooking />} />
+          <Route path="/booking/:id/nota" element={<Nota />} />
           {pengguna.peran === 'admin' && (
             <>
               <Route path="/booking/baru" element={<FormBooking />} />

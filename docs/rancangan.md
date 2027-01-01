@@ -29,7 +29,7 @@ Satu outlet. Saat ini satu bidan, bisa ditambah. Data mulai dari kosong.
 | Tandai selesai atau batal | ✅ | booking miliknya |
 | Catat pembayaran (jadi lunas) | ✅ | booking miliknya |
 | Koreksi atau batalkan pembayaran | ✅ | ❌ |
-| Kelola pelanggan, layanan, harga, jeda, akun bidan | ✅ | ❌ |
+| Kelola pelanggan, layanan, harga, jeda, QRIS dan rekening, akun bidan | ✅ | ❌ |
 | Ubah nama, email, dan password akun sendiri | ✅ | ✅ |
 | Ubah nama, email, dan password akun bidan | ✅ | ❌ |
 | Rekap dan ekspor data | ✅ | ❌ |
@@ -52,9 +52,9 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 **layanan**: id, nama, kategori *(teks bebas, boleh kosong)*, harga, durasi_menit, aktif
 - Layanan tidak dihapus, hanya dinonaktifkan.
 
-**pengaturan**: persiapan_menit, perjalanan_menit *(hanya satu baris)*
+**pengaturan**: persiapan_menit, perjalanan_menit, qris, bank, no_rekening, nama_rekening, kepala_nota *(hanya satu baris)*
 
-**booking**: id, pelanggan_id, bidan_id, tanggal, jam_mulai, lokasi (`outlet` / `homecare`), alamat_kunjungan, status (`dipesan` / `selesai` / `batal`), biaya_transport, potongan, status_bayar (`belum` / `lunas`), metode_bayar (`tunai` / `transfer`), tanggal_bayar, catatan
+**booking**: id, nomor *(urut, untuk nomor nota)*, pelanggan_id, bidan_id, tanggal, jam_mulai, lokasi (`outlet` / `homecare`), alamat_kunjungan, status (`dipesan` / `selesai` / `batal`), biaya_transport, potongan, status_bayar (`belum` / `lunas`), metode_bayar (`tunai` / `qris` / `transfer`), tanggal_bayar, catatan
 
 **booking_item**: id, booking_id, anak_id, layanan_id, nama_layanan, harga, durasi_menit
 - Nama, harga, dan durasi **disalin** saat booking dibuat, jadi perubahan harga tidak mengubah booking lama.
@@ -91,6 +91,17 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 **Pembayaran**
 - Sekali bayar penuh.
 - Saat ditandai lunas, metode wajib dipilih. Tanggal bayar terisi hari ini dan bisa dikoreksi admin.
+- QRIS: admin mengunggah gambar QRIS statis BNI Merchant sekali. Web membaca isinya lalu membuat kode baru berisi nominal tagihan. Ada pilihan tanpa nominal jika aplikasi bank pelanggan menolaknya.
+- Transfer: nomor rekening ditampilkan dan bisa dikirim lewat WA.
+- Uang masuk **dikonfirmasi petugas** dari aplikasi BNI Merchant atau mutasi rekening. Konfirmasi otomatis perlu API bank atau payment gateway dan belum termasuk.
+- Pemasukan QRIS dicatat sebesar tagihan. Biaya layanan QRIS dari bank belum dikurangkan.
+
+**Nota**
+- Tersedia setelah lunas, untuk admin dan bidan di booking miliknya. Tidak tersedia jika booking batal.
+- Nomornya tetap (`BB-00012`), satu nomor per booking, jadi booking yang belum dibayar atau batal membuat nomornya tampak meloncat.
+- Dicetak lewat dialog cetak perangkat, lebar 58 atau 80 mm, bisa disimpan sebagai PDF atau dikirim sebagai teks lewat WA.
+
+**Pembatalan setelah lunas**
 - Booking lunas yang dibatalkan memunculkan peringatan. Setelah uang dikembalikan, admin mengubahnya jadi `belum`.
 
 **Umur**
@@ -106,7 +117,7 @@ Tersedia per hari dan per bulan.
 | Jumlah kunjungan | booking berstatus `selesai`, menurut **tanggal booking** |
 | Pemasukan | layanan bersih dari booking `lunas`, menurut **tanggal bayar** |
 | Transport | transport dari booking `lunas`, menurut tanggal bayar. **Tidak masuk pemasukan** |
-| Rincian pemasukan | tunai dan transfer |
+| Rincian pemasukan | tunai, QRIS, dan transfer |
 | Belum dibayar | tagihan booking `selesai` yang masih `belum` |
 
 Halaman terbuka pada rekap bulanan. Pemasukan bulan berjalan dibandingkan dengan tanggal yang sama di bulan sebelumnya.
@@ -122,9 +133,10 @@ Grafik batang menampilkan pemasukan per hari: satu bulan di rekap bulanan, satu 
 | Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran. Booking dengan lebih dari satu layanan menampilkan jumlah dan total lamanya | semua |
 | Belum beres | lewat harinya belum ditandai, belum dibayar, batal tetapi masih lunas | semua |
 | Detail booking | rincian, tombol chat WA, selesai, batal, lunas | semua |
+| Nota (`/booking/:id/nota`) | pratinjau, cetak, kirim lewat WA | semua |
 | Form booking | pilih pelanggan, anak, beberapa layanan sekaligus, bidan, waktu, lokasi | admin |
 | Pelanggan | cari, tambah, ubah, data anak, riwayat booking | admin |
-| Layanan | dikelompokkan per kategori, tambah, ubah harga dan durasi, nonaktifkan, atur jeda antar booking | admin |
+| Layanan | dikelompokkan per kategori, tambah, ubah harga dan durasi, nonaktifkan, atur jeda antar booking, QRIS, rekening, dan kepala nota | admin |
 | Bidan | buat akun, ubah nama, email, dan password, nonaktifkan | admin |
 | Pengaturan akun (`/akun`) | nama, email, dan password sendiri, dibuka dari nama di kanan atas. Email dan password baru perlu password sekarang | semua |
 | Rekap | ringkasan dan grafik pemasukan harian dan bulanan, ekspor CSV | admin |

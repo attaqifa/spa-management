@@ -1,7 +1,5 @@
-import type { Booking } from './booking'
 import { supabase } from './supabase'
-
-export type Metode = NonNullable<Booking['metode_bayar']>
+import type { Metode } from './util'
 
 // Bidan dan admin sama-sama lewat fungsi database, yang memeriksa hak dan status.
 export const tandaiStatus = (id: string, p_status: 'selesai' | 'batal') => supabase.rpc('tandai_status', { p_booking: id, p_status })

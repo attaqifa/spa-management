@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { catatBayar, pesanGalat, tandaiStatus, type Metode } from './aksi'
+import { catatBayar, pesanGalat, tandaiStatus } from './aksi'
 import { lamaMenit, tautanPeta, tautanWa, type Booking } from './booking'
+import { CaraBayar } from './CaraBayar'
 import { Centang, Chat, Pin, Uang } from './Ikon'
 import { kabarkan } from './Kabar'
-import { hariIni, keMenit, rupiah, tagihan } from './util'
+import { hariIni, keMenit, NAMA_METODE, rupiah, tagihan, type Metode } from './util'
 
 type Prop = {
   booking: Booking
@@ -17,6 +18,8 @@ type Prop = {
 /** Langkah berikutnya untuk satu booking, langsung dari Jadwal. Kosong jika sudah beres. */
 export function AksiCepat({ booking: b, admin, sekarang, memuat, onBerubah }: Prop) {
   const [tahap, setTahap] = useState<'selesai' | 'bayar' | null>(null)
+  // QRIS dan transfer: kode atau rekeningnya ditunjukkan dulu, dicatat setelah uangnya masuk.
+  const [lewat, setLewat] = useState<'qris' | 'transfer' | null>(null)
   const [proses, setProses] = useState(false)
   const [galat, setGalat] = useState('')
   const wadah = useRef<HTMLDivElement>(null)
@@ -30,22 +33,25 @@ export function AksiCepat({ booking: b, admin, sekarang, memuat, onBerubah }: Pr
   if (!dipesan && !tagih && !galat) return null
 
   const nama = b.pelanggan?.nama_ortu ?? ''
-  const total = rupiah(tagihan(b.booking_item, b.potongan, b.biaya_transport).total)
+  const jumlah = tagihan(b.booking_item, b.potongan, b.biaya_transport).total
+  const total = rupiah(jumlah)
   const sibuk = proses || memuat
 
   function buka(t: typeof tahap) {
     setTahap(t)
+    setLewat(null)
     setGalat('')
     wadah.current?.focus({ preventScroll: true })
   }
 
-  async function jalankan(aksi: PromiseLike<{ error: { code?: string; pesan?: string } | null }>, berhasil: string) {
+  async function jalankan(aksi: PromiseLike<{ error: { code?: string; pesan?: string } | null }>, berhasil: string, nota = false) {
     setProses(true)
     const { error } = await aksi
     setProses(false)
     setTahap(null)
+    setLewat(null)
     setGalat(error ? (error.pesan ?? pesanGalat(error)) : '')
-    if (!error) kabarkan(berhasil)
+    if (!error) kabarkan(berhasil, nota ? { ke: `/booking/${b.id}/nota`, judul: 'Cetak nota' } : undefined)
     // Tombolnya bisa hilang, jadi fokus kembali ke booking ini.
     document.getElementById(`booking-${b.id}`)?.focus({ preventScroll: true })
     onBerubah()
@@ -61,7 +67,18 @@ export function AksiCepat({ booking: b, admin, sekarang, memuat, onBerubah }: Pr
     return { error: error && { pesan: 'Kunjungan sudah ditandai selesai, tetapi pembayarannya belum tentu tercatat. Periksa statusnya.' } }
   }
 
-  const bayar = (m: Metode) => jalankan(catatBayar(b.id, m), `${nama}: ${total} lunas, ${m}.`)
+  const catat = (m: Metode) =>
+    tahap === 'selesai'
+      ? jalankan(selesaiDanBayar(m), `${nama}: selesai, ${total} lunas, ${NAMA_METODE[m]}.`, true)
+      : jalankan(catatBayar(b.id, m), `${nama}: ${total} lunas, ${NAMA_METODE[m]}.`, true)
+  const gaya = tahap === 'bayar' ? 'tagih' : undefined
+  const caraBayar = (
+    <>
+      <button className={gaya} disabled={sibuk} onClick={() => catat('tunai')}>Tunai</button>
+      <button className={gaya} disabled={sibuk} onClick={() => setLewat('qris')}>QRIS</button>
+      <button className={gaya} disabled={sibuk} onClick={() => setLewat('transfer')}>Transfer</button>
+    </>
+  )
 
   return (
     <div className="cepat" ref={wadah} tabIndex={-1} role="group" aria-label={`Aksi untuk ${nama}, ${b.jam_mulai.slice(0, 5)}`}>
@@ -87,26 +104,27 @@ export function AksiCepat({ booking: b, admin, sekarang, memuat, onBerubah }: Pr
       {tahap !== null && (
         <>
           <p>
-            {tahap === 'bayar' ? `${total} diterima lewat apa?` : lunas ? 'Kunjungan sudah selesai?' : `Selesai. ${total} sudah dibayar?`}
+            {lewat ? `Bayar ${total} lewat ${NAMA_METODE[lewat]}` : tahap === 'bayar' ? `${total} diterima lewat apa?` : lunas ? 'Kunjungan sudah selesai?' : `Selesai. ${total} sudah dibayar?`}
             {!admin && <small>Setelah disimpan, hanya admin yang bisa mengubah.</small>}
           </p>
           {proses && <span>Menyimpan…</span>}
-          {!proses && tahap === 'selesai' && !lunas && (
+          {!proses && lewat && (
             <>
-              <button disabled={sibuk} onClick={() => jalankan(selesaiDanBayar('tunai'), `${nama}: selesai, ${total} lunas, tunai.`)}>Tunai</button>
-              <button disabled={sibuk} onClick={() => jalankan(selesaiDanBayar('transfer'), `${nama}: selesai, ${total} lunas, transfer.`)}>Transfer</button>
+              <CaraBayar metode={lewat} total={jumlah} booking={b} admin={admin} />
+              <button className="tagih" disabled={sibuk} onClick={() => catat(lewat)}>Uang sudah masuk</button>
+              <button className="kedua" onClick={() => setLewat(null)}>Ganti cara bayar</button>
+            </>
+          )}
+          {!proses && !lewat && tahap === 'selesai' && !lunas && (
+            <>
+              {caraBayar}
               <button className="kedua" disabled={sibuk} onClick={() => jalankan(tandaiStatus(b.id, 'selesai'), `Kunjungan ${nama} selesai, belum dibayar.`)}>Belum dibayar</button>
             </>
           )}
           {!proses && tahap === 'selesai' && lunas && (
             <button className="utama" disabled={sibuk} onClick={() => jalankan(tandaiStatus(b.id, 'selesai'), `Kunjungan ${nama} selesai.`)}>Ya, selesai</button>
           )}
-          {!proses && tahap === 'bayar' && (
-            <>
-              <button className="tagih" disabled={sibuk} onClick={() => bayar('tunai')}>Tunai</button>
-              <button className="tagih" disabled={sibuk} onClick={() => bayar('transfer')}>Transfer</button>
-            </>
-          )}
+          {!proses && !lewat && tahap === 'bayar' && caraBayar}
           {!proses && <button className="tautan" onClick={() => buka(null)}>Tidak jadi</button>}
         </>
       )}
