@@ -29,7 +29,7 @@ Hubungkan ke proyek. Ganti `REF_PROYEK` dengan 20 huruf di alamat dashboard (`su
 npx supabase link REF_PROYEK
 ```
 
-Lihat dulu apa yang akan dijalankan. Di proyek yang masih kosong harus muncul delapan migrasi. Di proyek yang sudah berjalan, hanya yang belum pernah dikirim:
+Lihat dulu apa yang akan dijalankan. Di proyek yang masih kosong harus muncul sepuluh migrasi. Di proyek yang sudah berjalan, hanya yang belum pernah dikirim:
 
 ```powershell
 npx supabase db push --remote --dry-run

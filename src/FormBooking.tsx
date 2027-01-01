@@ -275,7 +275,7 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
     })
     setProses(false)
     // P0001 = pesan dari fungsi database, sudah dalam bahasa Indonesia.
-    if (error) setPesan(error.code === 'P0001' ? error.message : 'Gagal menyimpan. Periksa isian lalu coba lagi.')
+    if (error) setPesan(error.code === 'P0001' ? error.message : 'Gagal menyimpan. Periksa isian dan koneksi, lalu coba lagi.')
     else {
       kabarkan(awal ? 'Perubahan tersimpan.' : 'Booking tersimpan.')
       tersimpan.current = true
@@ -287,9 +287,7 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
 
   // Jam terpilih selalu tampil, juga yang tidak bulat.
   const pilihanJam = [...new Set([...(semuaJam ? JAM : jamRingkas(jamKosong)), ...(jam ? [jam] : [])])].sort()
-  const terisiPada = (terpakai ?? []).filter((b) => b.bidan_id === bidanId).map((b) => rentang(b.jam_mulai, lamaMenit(b)))
-  const { persiapan_menit: persiapan, perjalanan_menit: perjalanan } = pilihan.jeda
-  const teksJeda = persiapan + perjalanan === 0 ? '' : 'Mepet berarti jamnya kosong, tetapi jedanya kurang dari saran. '
+  const persiapan = pilihan.jeda.persiapan_menit
   const saranJeda = (b: Booking) => {
     const jalan = jedaKe(b) - persiapan
     const alasan = !jalan
@@ -299,15 +297,20 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
         : `: persiapan ${tulisLama(persiapan)} dan perjalanan homecare ${tulisLama(jalan)}`
     return `Saran ${tulisLama(jedaKe(b))}${alasan}.`
   }
+  // Hanya tanda yang sedang terlihat yang dijelaskan. Deretan per 15 menit memakai coretan dan warna, bukan tulisan.
+  const adaMepet = pilihanJam.some(jamMepet)
+  const adaPenuh = pilihanJam.some((j) => !jamKosong(j) && !jamMepet(j))
   const petunjukJam = sehari.galat
     ? 'Jadwal bidan gagal dimuat, jadi bentrok belum bisa diperiksa.'
     : !terpakai
       ? 'Memeriksa jadwal bidan…'
-      : !bidanId
-        ? `Penuh berarti tidak ada bidan yang kosong. ${teksJeda}Semua jam tetap bisa dipilih.`
-        : terisiPada.length === 0
-          ? 'Bidan yang dipilih masih kosong di tanggal ini.'
-          : `Bidan yang dipilih terisi ${terisiPada.join(', ')}. ${teksJeda}Semua jam tetap bisa dipilih.`
+      : !adaPenuh && !adaMepet
+        ? `${bidanId ? 'Bidan yang dipilih' : 'Bidan'} masih kosong di semua jam ini.`
+        : [
+            adaPenuh && `${semuaJam ? 'Dicoret' : 'Penuh'}: ${bidanId ? 'bidan yang dipilih sudah ada booking' : 'semua bidan sudah ada booking'}.`,
+            adaMepet && `${semuaJam ? 'Kuning' : 'Mepet'}: kosong, tetapi jedanya kurang dari saran.`,
+            'Semua jam tetap bisa dipilih.',
+          ].filter(Boolean).join(' ')
 
   // Jam setelah jam mulai yang ikut terpakai, supaya lamanya terlihat di deretan jam.
   const diRentang = (j: string) => Boolean(jam && durasi) && keMenit(j) > keMenit(jam) && keMenit(j) < keMenit(jam) + durasi
@@ -341,7 +344,7 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
 
       <section className="kartu" aria-label="Tempat">
       <Pilih
-        label="Lokasi"
+        label="Tempat"
         opsi={[{ nilai: 'outlet', judul: 'Outlet', ikon: <Toko /> }, { nilai: 'homecare', judul: 'Homecare', ikon: <Rumah /> }]}
         nilai={lokasi}
         onUbah={setLokasi}
@@ -373,7 +376,7 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
           opsi={pilihanJam.map((j) => {
             const mepet = terpakai !== null && jamMepet(j)
             const penuh = terpakai !== null && !mepet && !jamKosong(j)
-            return { nilai: j, judul: j, ket: terpakai && !semuaJam ? (penuh ? 'Penuh' : mepet ? 'Mepet' : 'Kosong') : undefined, tanda: penuh, mepet, rentang: diRentang(j) }
+            return { nilai: j, judul: j, ket: terpakai && !semuaJam ? (penuh ? 'Penuh' : mepet ? 'Mepet' : '') : undefined, tanda: penuh, mepet, rentang: diRentang(j) }
           })}
           nilai={jam}
           onUbah={setJam}
@@ -383,7 +386,7 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
       </div>
       <Pilih
         label="Bidan"
-        opsi={bidan.map((b) => ({ nilai: b.id, judul: b.nama, ket: jam && terpakai ? `${keadaanBidan(b.id)} jam ${jam}` : undefined }))}
+        opsi={bidan.map((b) => ({ nilai: b.id, judul: b.nama, ket: jam && terpakai ? keadaanBidan(b.id) : undefined }))}
         nilai={bidanId}
         onUbah={setBidanId}
       />
@@ -441,7 +444,7 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
           <strong>{rupiah(total)}</strong>
           {kurang ? <span className="kurang">{kurang}</span> : <span>{rentang(jam, durasi)}</span>}
         </p>
-        <button type="submit" disabled={proses}>{proses ? 'Menyimpan…' : awal ? 'Simpan' : 'Simpan booking'}</button>
+        <button type="submit" disabled={proses}>{proses ? 'Menyimpan…' : awal ? 'Simpan perubahan' : 'Simpan booking'}</button>
       </div>
     </form>
   )

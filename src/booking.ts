@@ -27,6 +27,10 @@ export type Booking = {
   metode_bayar: Metode | null
   tanggal_bayar: string | null
   catatan: string
+  /** Kapan pengingat WA terakhir dibuka. Bukan bukti terkirim. */
+  diingatkan_pada: string | null
+  /** Kapan statusnya menjadi selesai. */
+  selesai_pada: string | null
   pelanggan: { nama_ortu: string; no_wa: string } | null
   pengguna: { nama: string } | null
   booking_item: Item[]
@@ -53,6 +57,7 @@ export const tulisJumlah = (b: { booking_item: { durasi_menit: number }[] }) => 
 /** "09:00–10:30" */
 export const rentang = (jam: string, menit: number) => `${jam.slice(0, 5)}–${keJam(keMenit(jam) + menit)}`
 
+/** Bentuk `hari` menulis tahunnya hanya jika bukan tahun ini. */
 export const tulisTanggal = (tanggal: string, bentuk: 'panjang' | 'hari' | 'pendek' | 'ringkas' = 'panjang') =>
   new Date(tanggal + 'T00:00:00').toLocaleDateString(
     'id-ID',
@@ -60,13 +65,29 @@ export const tulisTanggal = (tanggal: string, bentuk: 'panjang' | 'hari' | 'pend
       ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
       : bentuk === 'ringkas'
         ? { weekday: 'short', day: 'numeric', month: 'short' }
-        : { weekday: bentuk === 'hari' ? 'long' : undefined, day: 'numeric', month: 'short', year: 'numeric' },
+        : bentuk === 'hari'
+          ? { weekday: 'long', day: 'numeric', month: 'short', year: tanggal.slice(0, 4) === hariIni().slice(0, 4) ? undefined : 'numeric' }
+          : { day: 'numeric', month: 'short', year: 'numeric' },
   )
 
 export const tautanPeta = (alamat: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(alamat)}`
 
 /** Booking yang belum lewat: pesannya sudah berisi pengingat. Selain itu chat kosong. */
 export const perluDiingatkan = (b: Booking) => b.status === 'dipesan' && `${b.tanggal} ${b.jam_mulai}` > `${hariIni()} ${jamSekarang()}`
+
+/** Batas bidan mengurungkan selesai, sama dengan di fungsi `urungkan_selesai`. Kosong jika sudah lewat. */
+export function batasUrung(b: Booking) {
+  if (b.status !== 'selesai' || !b.selesai_pada) return null
+  const batas = new Date(Date.parse(b.selesai_pada) + 10 * 60_000)
+  return batas > new Date() ? batas : null
+}
+
+/** "WA dibuka 16:20", dengan tanggal jika bukan hari ini. */
+export function tulisPengingat(pada: string) {
+  const saat = new Date(pada)
+  const hari = hariIni(saat)
+  return `WA dibuka ${hari === hariIni() ? '' : `${tulisTanggal(hari, 'ringkas')}, `}${jamSekarang(saat)}`
+}
 
 export function tautanWa(b: Booking) {
   const nomor = `https://wa.me/${b.pelanggan!.no_wa}`

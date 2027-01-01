@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import kaki from './aset/kaki.svg'
+import nama from './aset/nama.svg'
 import { useAturanBayar } from './bayar'
 import { PILIH_BOOKING, tautanNota, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
@@ -88,7 +89,7 @@ export function Nota() {
       <article className={`nota nota-${lebar}`} ref={kertas} aria-label={`Nota ${nomorNota(b.nomor)}`}>
         <div className="nota-kepala">
           <img src={kaki} alt="" width="27" height="28" />
-          <strong>Bee Babyspa</strong>
+          <img className="nama" src={nama} alt="Bee Babyspa" width="100" height="27" />
           {aturan.data.kepala_nota && <p>{aturan.data.kepala_nota}</p>}
         </div>
         <dl>

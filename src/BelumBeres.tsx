@@ -36,7 +36,7 @@ export const useBelumBeres = () =>
 export function BelumBeres() {
   const auth = useAuth()
   const admin = auth.status === 'masuk' && auth.pengguna.peran === 'admin'
-  const { data, galat, memuat, muatUlang } = useBelumBeres()
+  const { data, galat, muatUlang } = useBelumBeres()
   const perTanggal = [...new Set(data?.map((b) => b.tanggal))]
 
   return (
@@ -56,7 +56,7 @@ export function BelumBeres() {
             {data!
               .filter((b) => b.tanggal === t)
               .map((b) => (
-                <BarisBooking key={b.id} booking={b} admin={admin} sekarang={keMenit(jamSekarang())} memuat={memuat} onBerubah={muatUlang} />
+                <BarisBooking key={b.id} booking={b} admin={admin} sekarang={keMenit(jamSekarang())} onBerubah={muatUlang} />
               ))}
           </ul>
         </section>

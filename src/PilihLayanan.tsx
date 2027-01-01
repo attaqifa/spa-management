@@ -25,6 +25,9 @@ export function PilihLayanan({ anak, layanan, item, onUbah, semula, rincian }: P
   const [kategori, setKategori] = useState(() => tampil.find((l) => l.id === item[0]?.layanan_id)?.kategori ?? kelompok[0]?.[0] ?? '')
   const isi = kelompok.find(([k]) => k === kategori)?.[1] ?? []
 
+  // Pilihan di kategori atau anak lain tidak terlihat, jadi perlu didaftar lagi di bawahnya.
+  const adaTersembunyi = kelompok.length > 1 || anak.length > 1
+
   const milik = (layananId: string) => item.filter((i) => i.anak_id === anakId && i.layanan_id === layananId)
   const baru = (layananId: string): BarisItem =>
     semula.find((i) => i.anak_id === anakId && i.layanan_id === layananId) ?? { kunci: crypto.randomUUID(), anak_id: anakId, layanan_id: layananId }
@@ -67,17 +70,17 @@ export function PilihLayanan({ anak, layanan, item, onUbah, semula, rincian }: P
             return (
               <label key={l.id}>
                 <input type="checkbox" checked={milik(l.id).length > 0} onChange={() => centang(l.id)} />
-                <span>{l.nama} <small>{r.durasi_menit} mnt</small></span>
+                <span>{l.nama} <small>{tulisLama(r.durasi_menit)}</small></span>
                 <b>{rupiah(r.harga)}</b>
               </label>
             )
           })}
         </fieldset>
       )}
-      {item.length > 0 && (
+      {item.length > (adaTersembunyi ? 0 : 1) && (
         <div className="dipilih">
           <strong>{item.length} layanan, total {tulisLama(item.reduce((n, i) => n + (rincian(i)?.durasi_menit ?? 0), 0))}</strong>
-          <ul>
+          {adaTersembunyi && <ul>
             {item.map((i) => {
               const nama = layanan.find((l) => l.id === i.layanan_id)?.nama
               const siapa = anak.find((a) => a.id === i.anak_id)?.nama
@@ -88,7 +91,7 @@ export function PilihLayanan({ anak, layanan, item, onUbah, semula, rincian }: P
                 </li>
               )
             })}
-          </ul>
+          </ul>}
         </div>
       )}
     </section>

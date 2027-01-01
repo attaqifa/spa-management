@@ -92,7 +92,7 @@ export function Rekap() {
 function Ringkasan({ rekap, banding }: { rekap: Hitungan; banding: ReactNode }) {
   return (
     <section className="kartu ringkas" aria-label="Ringkasan">
-      <div>
+      <div className="utama">
         <h2>Pemasukan</h2>
         <p className="angka">{rupiah(rekap.pemasukan)}</p>
         {banding}
@@ -146,7 +146,7 @@ function GrafikMinggu({ rekap, minggu, tanggal, onPilih }: { rekap: Hitungan; mi
   return (
     <section className="kartu">
       <div>
-        <h2>Pemasukan minggu ini</h2>
+        <h2>Pemasukan seminggu</h2>
         <p className="catatan">{tulisTanggal(minggu[0], 'ringkas')} sampai {tulisTanggal(minggu[6], 'ringkas')}. Ketuk hari untuk melihat rekapnya.</p>
       </div>
       <Grafik

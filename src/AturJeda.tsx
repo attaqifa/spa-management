@@ -20,7 +20,7 @@ export function AturJeda() {
         <ul className="daftar padat">
           <li>
             <button className="baris baris-dua" onClick={() => setBuka(true)}>
-              <strong>Persiapan {tulisLama(data.persiapan_menit)} <small>perjalanan homecare {tulisLama(data.perjalanan_menit)}</small></strong>
+              <strong>Persiapan {tulisLama(data.persiapan_menit)} <small>Perjalanan homecare {tulisLama(data.perjalanan_menit)}</small></strong>
               <Pensil />
             </button>
           </li>
@@ -61,7 +61,7 @@ function FormJeda({ awal, onSelesai, onBatal }: { awal: Jeda; onSelesai: () => v
       .eq('id', true)
       .select('id')
     setProses(false)
-    if (error || data.length === 0) setPesan('Gagal menyimpan. Periksa isian lalu coba lagi.')
+    if (error || data.length === 0) setPesan('Gagal menyimpan. Periksa isian dan koneksi, lalu coba lagi.')
     else onSelesai()
   }
 
