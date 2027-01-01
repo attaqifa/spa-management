@@ -73,11 +73,45 @@ await ditolak(bidanA.klien.from('layanan').insert({ nama: 'x', harga: 1, durasi_
 const naik = await ok(bidanA.klien.from('pengguna').update({ peran: 'admin' }).eq('id', bidanA.id).select())
 assert.equal(naik.length, 0, 'bidan tidak bisa menjadikan dirinya admin')
 
+// Jejak pengingat: hanya booking miliknya yang masih dipesan, dan hilang saat jadwalnya berganti.
+const diingatkan = async () => (await ok(admin.klien.from('booking').select('diingatkan_pada').eq('id', milikA.booking.id).single())).diingatkan_pada
+assert.equal(await diingatkan(), null)
+await ditolak(bidanA.klien.rpc('catat_pengingat', { p_booking: milikB.booking.id }), 'pengingat booking bidan lain')
+await ditolak(tamu().rpc('catat_pengingat', { p_booking: milikA.booking.id }), 'anonim mencatat pengingat')
+await ok(bidanA.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }))
+assert.ok(await diingatkan(), 'bidan mencatat pengingat')
+await ok(admin.klien.from('booking').update({ catatan: 'x', jam_mulai: '09:00' }).eq('id', milikA.booking.id))
+assert.ok(await diingatkan(), 'tetap ada selama jadwalnya sama')
+await ok(admin.klien.from('booking').update({ jam_mulai: '09:30' }).eq('id', milikA.booking.id))
+assert.equal(await diingatkan(), null, 'hilang saat jadwalnya berganti')
+await ok(admin.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }))
+
+// Mengurungkan selesai: bidan hanya miliknya dan hanya 10 menit, admin kapan saja.
+const urungkan = (klien) => klien.rpc('urungkan_selesai', { p_booking: milikA.booking.id })
+const selesaikan = () => ok(bidanA.klien.rpc('tandai_status', { p_booking: milikA.booking.id, p_status: 'selesai' }))
+const mundurkan = (menit) =>
+  ok(server.from('booking').update({ selesai_pada: new Date(Date.now() - menit * 60_000).toISOString() }).eq('id', milikA.booking.id))
+await ditolak(urungkan(bidanA.klien), 'mengurungkan yang belum selesai')
+await selesaikan()
+await ditolak(urungkan(bidanB.klien), 'mengurungkan booking bidan lain')
+await ditolak(urungkan(tamu()), 'anonim mengurungkan')
+await mundurkan(9)
+await ok(urungkan(bidanA.klien))
+assert.deepEqual(
+  await ok(admin.klien.from('booking').select('status, selesai_pada').eq('id', milikA.booking.id).single()),
+  { status: 'dipesan', selesai_pada: null },
+)
+await selesaikan()
+await mundurkan(11)
+await ditolak(urungkan(bidanA.klien), 'mengurungkan setelah 10 menit')
+await ok(urungkan(admin.klien))
+
 // Fungsi khusus bidan.
 await ditolak(bidanA.klien.rpc('tandai_status', { p_booking: milikB.booking.id, p_status: 'selesai' }), 'status booking bidan lain')
 await ditolak(bidanA.klien.rpc('catat_pembayaran', { p_booking: milikB.booking.id, p_metode: 'tunai' }), 'pembayaran booking bidan lain')
 await ok(bidanA.klien.rpc('tandai_status', { p_booking: milikA.booking.id, p_status: 'selesai' }))
 await ditolak(bidanA.klien.rpc('tandai_status', { p_booking: milikA.booking.id, p_status: 'batal' }), 'status yang sudah selesai')
+await ditolak(bidanA.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }), 'mengingatkan yang sudah selesai')
 await ok(bidanA.klien.rpc('catat_pembayaran', { p_booking: milikA.booking.id, p_metode: 'tunai' }))
 await ditolak(bidanA.klien.rpc('catat_pembayaran', { p_booking: milikA.booking.id, p_metode: 'transfer' }), 'bayar dua kali')
 

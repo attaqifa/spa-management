@@ -92,7 +92,7 @@ export function Rekap() {
 function Ringkasan({ rekap, banding }: { rekap: Hitungan; banding: ReactNode }) {
   return (
     <section className="kartu ringkas" aria-label="Ringkasan">
-      <div>
+      <div className="utama">
         <h2>Pemasukan</h2>
         <p className="angka">{rupiah(rekap.pemasukan)}</p>
         {banding}

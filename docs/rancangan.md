@@ -27,6 +27,7 @@ Satu outlet. Saat ini satu bidan, bisa ditambah. Data mulai dari kosong.
 | Lihat jadwal | semua | miliknya saja |
 | Lihat data pelanggan | semua | pelanggan di booking miliknya |
 | Tandai selesai atau batal | ✅ | booking miliknya |
+| Mengurungkan selesai | ✅ | booking miliknya, sampai 10 menit |
 | Catat pembayaran (jadi lunas) | ✅ | booking miliknya |
 | Koreksi atau batalkan pembayaran | ✅ | ❌ |
 | Kelola pelanggan, layanan, harga, jeda, QRIS dan rekening, akun bidan | ✅ | ❌ |
@@ -54,7 +55,7 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 
 **pengaturan**: persiapan_menit, perjalanan_menit, qris, bank, no_rekening, nama_rekening, kepala_nota *(hanya satu baris)*
 
-**booking**: id, nomor *(urut, untuk nomor nota)*, pelanggan_id, bidan_id, tanggal, jam_mulai, lokasi (`outlet` / `homecare`), alamat_kunjungan, status (`dipesan` / `selesai` / `batal`), biaya_transport, potongan, status_bayar (`belum` / `lunas`), metode_bayar (`tunai` / `qris` / `transfer`), tanggal_bayar, catatan
+**booking**: id, nomor *(urut, untuk nomor nota)*, pelanggan_id, bidan_id, tanggal, jam_mulai, lokasi (`outlet` / `homecare`), alamat_kunjungan, status (`dipesan` / `selesai` / `batal`), biaya_transport, potongan, status_bayar (`belum` / `lunas`), metode_bayar (`tunai` / `qris` / `transfer`), tanggal_bayar, catatan, diingatkan_pada *(kapan pengingat WA terakhir dibuka)*, selesai_pada *(diisi database saat statusnya menjadi selesai)*
 
 **booking_item**: id, booking_id, anak_id, layanan_id, nama_layanan, harga, durasi_menit
 - Nama, harga, dan durasi **disalin** saat booking dibuat, jadi perubahan harga tidak mengubah booking lama.
@@ -66,6 +67,14 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 - Jam mulai 08.00 sampai 19.00. Selesai boleh lewat jam 19.00.
 - Homecare: alamat terisi otomatis dari data pelanggan dan bisa diubah. Transport diketik manual.
 - Outlet: transport selalu 0.
+
+**Pengingat**
+- Tombol Ingatkan membuka WA berisi pesan dan mencatat waktunya. Yang tampil "WA dibuka", bukan "terkirim", karena aplikasi tidak bisa memastikannya.
+- Catatannya hilang jika tanggal atau jam booking diganti.
+
+**Tandai selesai**
+- Sebelum jam mulai selalu dikonfirmasi. Sesudahnya cukup sekali ketuk.
+- Bidan bisa mengurungkan sampai 10 menit sejak ditandai. Setelah itu hanya admin. Batasnya diperiksa di database.
 
 **Jadwal bentrok**
 - Lama booking = jumlah durasi semua item (dikerjakan berurutan).

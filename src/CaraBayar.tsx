@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAturanBayar } from './bayar'
 import type { Booking } from './booking'
@@ -7,13 +7,20 @@ import { Chat } from './Ikon'
 import { KodeQr } from './KodeQr'
 import { bacaQris, qrisNominal, rupiah } from './util'
 
-type Prop = { metode: 'qris' | 'transfer'; total: number; booking: Booking; admin: boolean }
+type Prop = { metode: 'qris' | 'transfer'; total: number; booking: Booking; admin: boolean; onTampil: () => void }
 
 /** Yang ditunjukkan ke pelanggan sebelum pembayaran ditandai lunas: kode QRIS atau nomor rekening. */
-export function CaraBayar({ metode, total, booking: b, admin }: Prop) {
+export function CaraBayar({ metode, total, booking: b, admin, onTampil }: Prop) {
   const { data, galat, muatUlang } = useAturanBayar()
   // Untuk aplikasi bank yang menolak kode dengan nominal.
   const [polos, setPolos] = useState(false)
+
+  // Setelah isinya ada, karena sebelum itu halamannya belum cukup panjang untuk digulir.
+  const siap = data !== null
+  useEffect(() => {
+    if (siap) onTampil()
+    // `onTampil` sengaja tidak dipantau: fungsinya baru di setiap render.
+  }, [siap])
 
   if (!data) return <div className="cara-bayar">{galat ? <Gagal pesan={galat} onUlang={muatUlang} /> : <p>Memuat…</p>}</div>
 
