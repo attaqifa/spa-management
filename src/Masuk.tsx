@@ -1,0 +1,50 @@
+import { useState, type FormEvent } from 'react'
+import logo from './aset/logo.svg'
+import { supabase } from './supabase'
+
+export function Masuk() {
+  const [email, setEmail] = useState('')
+  const [sandi, setSandi] = useState('')
+  const [lihat, setLihat] = useState(false)
+  const [pesan, setPesan] = useState('')
+  const [proses, setProses] = useState(false)
+
+  async function kirim(e: FormEvent) {
+    e.preventDefault()
+    setProses(true)
+    setPesan('')
+    const { error } = await supabase.auth.signInWithPassword({ email, password: sandi })
+    if (error) {
+      setPesan(
+        error.code === 'invalid_credentials'
+          ? 'Email atau password salah.'
+          : error.status === 429
+            ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
+            : 'Tidak bisa masuk. Periksa koneksi lalu coba lagi.',
+      )
+    }
+    setProses(false)
+  }
+
+  return (
+    <main className="masuk">
+      <h1><img src={logo} alt="Bee Babyspa" width="590" height="625" /></h1>
+      <form onSubmit={kirim}>
+        <label>
+          Email
+          <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>
+          Password
+          <input type={lihat ? 'text' : 'password'} autoCapitalize="none" autoComplete="current-password" required value={sandi} onChange={(e) => setSandi(e.target.value)} />
+        </label>
+        <label className="centang">
+          <input type="checkbox" checked={lihat} onChange={(e) => setLihat(e.target.checked)} />
+          Tampilkan password
+        </label>
+        {pesan && <p className="galat" role="alert">{pesan}</p>}
+        <button type="submit" disabled={proses}>{proses ? 'Memproses…' : 'Masuk'}</button>
+      </form>
+    </main>
+  )
+}
