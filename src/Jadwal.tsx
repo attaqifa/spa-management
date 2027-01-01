@@ -13,7 +13,7 @@ import { Mulai } from './Mulai'
 import { PanahKanan, PanahKiri, Seru, Tambah } from './Ikon'
 import { PilihTanggal } from './PilihTanggal'
 import { supabase } from './supabase'
-import { BAGIAN_HARI, bagianHari, cariBentrok, geserTanggal, hariIni, jamSekarang, keMenit, seminggu, tanggalAtauHariIni, tulisLama } from './util'
+import { BAGIAN_HARI, bagianHari, cariBentrok, cariMepet, geserTanggal, hariIni, jamSekarang, keMenit, seminggu, tanggalAtauHariIni, tulisLama } from './util'
 
 const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 
@@ -35,7 +35,7 @@ export function Jadwal() {
   )
   const jeda = useJeda()
   const bentrok = cariBentrok(daftar ?? [])
-  const denganJeda = cariBentrok(daftar ?? [], jeda.data ?? undefined)
+  const mepet = jeda.data ? cariMepet(daftar ?? [], jeda.data) : null
 
   const jumlah = useData<{ tanggal: string }[]>(
     () => supabase.from('booking').select('tanggal').gte('tanggal', minggu[0]).lte('tanggal', minggu[6]).neq('status', 'batal'),
@@ -86,7 +86,7 @@ export function Jadwal() {
       }}
       penanda={penanda(b)}
       bentrok={bentrok.get(b.id)}
-      mepet={denganJeda.get(b.id)?.filter((j) => !bentrok.get(b.id)?.includes(j))}
+      mepet={mepet?.get(b.id)}
     />
   )
 

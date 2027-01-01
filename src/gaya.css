@@ -137,6 +137,7 @@ button.bahaya { color: var(--merah); margin-left: auto; }
 .jam-pilih input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .jam-pilih label:has(:focus-visible) { outline: 3px solid var(--biru); outline-offset: 2px; }
 .jam-pilih .terisi { background: #edf0f6; border-color: var(--garis); color: var(--redup); text-decoration: line-through; }
+.jam-pilih .mepet { background: var(--kuning-muda); }
 .jam-pilih .rentang { background: var(--biru-muda); border-color: var(--biru-garis); }
 .jam-pilih label:has(:checked) { background: var(--biru); border-color: var(--biru); color: #fff; text-decoration: none; }
 .jam-pilih.berket { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.5rem; }
@@ -182,6 +183,10 @@ button.baris { background: #fff; color: var(--teks); border: 1px solid var(--gar
 .peringatan { margin: 0; padding: 0.875rem 1.1rem; border-radius: var(--sudut); background: #ffeccc; color: #74330a; }
 .peringatan p { margin: 0; }
 .peringatan button { margin-top: 0.75rem; }
+.peringatan.saran { background: var(--kuning-muda); color: var(--teks); }
+.peringatan > p { margin-top: 0.5rem; }
+.pilihan-saran { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.pilihan-saran button { margin: 0; }
 .pengingat > span { flex: 1; }
 .berikon { display: inline-flex; align-items: center; gap: 0.4rem; }
 .pengingat { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; font-weight: 700; text-decoration: none; color: var(--pink-tua); background: var(--pink-muda); border-radius: var(--sudut-kecil); }
@@ -290,6 +295,7 @@ button.baris { background: #fff; color: var(--teks); border: 1px solid var(--gar
 .cap.kini { background: var(--biru); color: #fff; font-weight: 700; }
 /* Lewat jamnya tetapi belum ditandai: tombolnya sudah menonjol, labelnya tidak perlu. */
 .agenda li:not(.kini) .cap.kini { background: #e9edf5; color: #44536f; }
+.cap.mepet { background: var(--kuning-muda); color: var(--teks); }
 .cap.bentrok { background: #ffeccc; color: #74330a; font-weight: 700; }
 
 

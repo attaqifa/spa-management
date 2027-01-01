@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 
-type Opsi<T> = { nilai: T; judul: string; ket?: string; ikon?: ReactNode; tanda?: boolean; rentang?: boolean }
+type Opsi<T> = { nilai: T; judul: string; ket?: string; ikon?: ReactNode; tanda?: boolean; mepet?: boolean; rentang?: boolean }
 type Prop<T> = {
   label: string
   opsi: Opsi<T>[]
@@ -38,11 +38,11 @@ export function Pilih<T extends string>({ label, opsi, nilai, onUbah, disabled, 
     <fieldset className={bentuk === 'jam' ? `pilih jam-pilih${opsi.some((o) => o.ket) ? ' berket' : ''}` : 'pilih'}>
       <legend>{label}</legend>
       {opsi.map((o) => (
-        <label key={o.nilai} className={o.tanda ? 'terisi' : o.rentang ? 'rentang' : undefined}>
+        <label key={o.nilai} className={o.tanda ? 'terisi' : o.rentang ? 'rentang' : o.mepet ? 'mepet' : undefined}>
           <input type="radio" required={wajib} name={nama} value={o.nilai} checked={nilai === o.nilai} disabled={disabled} onChange={() => onUbah(o.nilai)} />
           <span className={o.ikon ? 'berikon' : undefined}>{o.ikon}{o.judul}</span>
           {o.ket && <small>{o.ket}</small>}
-          {o.tanda && !o.ket && <span className="tersembunyi">, bentrok</span>}
+          {(o.tanda || o.mepet) && !o.ket && <span className="tersembunyi">, {o.tanda ? 'bentrok' : 'mepet'}</span>}
         </label>
       ))}
     </fieldset>

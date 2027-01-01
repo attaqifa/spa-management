@@ -70,7 +70,7 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 **Jadwal bentrok**
 - Lama booking = jumlah durasi semua item (dikerjakan berurutan).
 - Bentrok jika bidan yang sama punya booking lain yang waktunya tumpang tindih, dan statusnya bukan `batal`.
-- Di antara dua booking bidan yang sama juga perlu **jeda**: persiapan (awalnya 15 menit), ditambah perjalanan (awalnya 30 menit) jika salah satunya homecare. Jarak yang kurang dari itu ditandai "Jeda kurang". Lama booking dan tagihan tidak ikut berubah.
+- Di antara dua booking bidan yang sama juga perlu **jeda**: persiapan (awalnya 15 menit), ditambah perjalanan (awalnya 30 menit) jika salah satunya homecare. Jarak yang kurang dari itu ditandai "Mepet". Di jadwal hanya booking yang belakangan yang ditandai, sedangkan jadwal bentrok ditandai di keduanya. Form booking menjelaskan jaraknya dan menyarankan jam kosong terdekat atau bidan lain, tetapi booking tetap bisa disimpan. Lama booking dan tagihan tidak ikut berubah.
 - Kedua jeda diatur admin di halaman Layanan dan berlaku untuk semua bidan.
 - Hanya **peringatan**. Admin tetap bisa menyimpan.
 - Form booking memakai kalender jam yang sama dengan halaman pelanggan. Sebelum bidan dipilih, penuh berarti tidak ada bidan yang kosong. Setelah dipilih, jam mengikuti jadwal bidan itu.
