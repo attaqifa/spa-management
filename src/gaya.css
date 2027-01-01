@@ -64,7 +64,8 @@ header > strong { flex: 1; font-family: Grandstander, Nunito, sans-serif; font-w
 header button.tautan { min-width: 0; max-width: 50%; margin-right: -0.75rem; color: var(--teks); font-size: 0.9375rem; overflow-wrap: anywhere; }
 #akun { inset: 3.25rem 0.75rem auto auto; min-width: 14rem; margin: 0; padding: 1rem; color: var(--teks); background: #fff; border: 1px solid var(--garis); border-radius: var(--sudut); box-shadow: 0 0.5rem 1.5rem rgb(23 49 92 / 0.18); }
 #akun p { margin: 0 0 0.875rem; }
-#akun button { width: 100%; }
+#akun button, #akun a { width: 100%; }
+#akun a { margin-bottom: 0.5rem; }
 main { max-width: 46rem; margin: 0 auto; padding: 0 1rem calc(var(--bawah, 0rem) + 2.5rem); }
 
 nav { position: fixed; z-index: 3; inset: auto 0 0; display: flex; height: var(--bawah); padding: 0 0.25rem env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--garis); }
@@ -138,6 +139,11 @@ button.bahaya { color: var(--merah); margin-left: auto; }
 .jam-pilih .terisi { background: #edf0f6; border-color: var(--garis); color: var(--redup); text-decoration: line-through; }
 .jam-pilih .rentang { background: var(--biru-muda); border-color: var(--biru-garis); }
 .jam-pilih label:has(:checked) { background: var(--biru); border-color: var(--biru); color: #fff; text-decoration: none; }
+.jam-pilih.berket { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.5rem; }
+.berket label { min-height: 3.5rem; color: var(--biru); border-color: var(--biru-garis); }
+.berket small { grid-column: 1; color: inherit; }
+.berket .terisi { text-decoration: none; }
+.berket .terisi:not(:has(:checked)) > span { text-decoration: line-through; }
 .pilih-jam { display: grid; justify-items: start; gap: 0.5rem; }
 .pilih-jam .pilih { width: 100%; }
 .pilih-jam .tautan { margin-left: -0.75rem; }
@@ -153,6 +159,9 @@ fieldset.kartu { min-width: 0; }
 .daftar .kartu { gap: 0.1rem; border-width: 0; border-radius: 0; }
 .daftar > li.kartu + li { border-top-width: 1px; }
 .daftar form.kartu { gap: 1rem; }
+/* Ubah akun di dalam kartu bidan. */
+.daftar .kartu > .tautan { justify-self: start; }
+.daftar .kartu > form.kartu { padding: 0.5rem 0 0; }
 .daftar .baris { border: 0; border-radius: 0; }
 .daftar .baris:focus-visible { outline-offset: -3px; }
 .baris { display: grid; justify-content: stretch; gap: 0.1rem; width: 100%; padding: 0.75rem 1.1rem; font-weight: 500; text-align: left; text-decoration: none; color: var(--teks); background: #fff; border: 1px solid var(--garis); border-radius: var(--sudut); }
@@ -312,8 +321,6 @@ button.baris { background: #fff; color: var(--teks); border: 1px solid var(--gar
 .dipilih li { display: flex; justify-content: space-between; align-items: center; }
 .dipilih small { font-size: inherit; color: var(--redup); }
 .dipilih button { min-width: 2.75rem; margin-right: -0.75rem; }
-.pilih-jam .ruas { width: 100%; }
-.pilih-jam .ruas button { flex: 1; }
 
 .lipat { margin-top: 0.5rem; }
 
@@ -421,6 +428,24 @@ dialog p { margin: 0.375rem 0 1.25rem; }
 .kabar p { max-width: 30rem; margin: 0; padding: 0.75rem 1.25rem; border-radius: var(--sudut); background: var(--teks); color: #fff; font-weight: 600; }
 .rangka:has(.simpan) .kabar { bottom: calc(var(--bawah) + 5rem); }
 
+/* Jam kosong, halaman publik untuk pelanggan */
+.jam-kosong .hari:disabled { opacity: 0.35; }
+.jam-kosong > h2 { margin-bottom: 0.25rem; }
+.jam-kosong > .tombol-kedua { width: 100%; margin-top: 1.25rem; }
+.jam-kosong > .catatan { margin-top: 1rem; }
+.atur-jeda { margin-top: 1.5rem; }
+.total-layanan { display: grid; margin: 0; padding-top: 0.75rem; border-top: 1px solid var(--garis); }
+.total-layanan span { font-size: 0.9rem; color: var(--redup); }
+.kalender-jam { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.5rem; margin-top: 0.75rem; font-variant-numeric: tabular-nums; }
+.kalender-jam button { display: grid; gap: 0; align-content: center; min-height: 3.75rem; padding: 0.25rem; color: var(--biru); background: #fff; border-color: var(--biru-garis); }
+.kalender-jam strong { font-size: 1.1rem; }
+.kalender-jam small { font-size: 0.875rem; font-weight: 600; }
+.kalender-jam button:disabled { opacity: 1; color: var(--redup); background: #edf0f6; border-color: var(--garis); }
+.kalender-jam button:disabled strong { font-weight: 600; text-decoration: line-through; }
+.kalender-jam button[aria-pressed='true'] { color: #fff; background: var(--biru); border-color: var(--biru); }
+.pesan-jam { position: sticky; z-index: 2; bottom: 0; margin: 1rem -1rem 0; padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); }
+.pesan-jam .tombol-utama { width: 100%; min-height: 3rem; }
+
 /* Masuk */
 :root:has(.masuk) { background: var(--kuning); }
 .masuk { max-width: 24rem; padding-top: clamp(1.5rem, 8vh, 5rem); }
@@ -476,7 +501,7 @@ dialog p { margin: 0.375rem 0 1.25rem; }
   button.tagih:not(:disabled):hover { background: var(--pink-tua); }
   button.merah:not(:disabled):hover { background: #8f1c16; }
   button.kedua:not(:disabled):hover, .tombol-kedua:hover, .agenda li > a:hover, .baris:hover, nav a:not(.active):hover { background: var(--biru-muda); }
-  .minggu button[aria-pressed='false']:hover, .ruas button[aria-pressed='false']:hover, .keping button[aria-pressed='false']:hover { background: var(--biru-muda); }
+  .kalender-jam button[aria-pressed='false']:not(:disabled):hover, .minggu button[aria-pressed='false']:hover, .ruas button[aria-pressed='false']:hover, .keping button[aria-pressed='false']:hover { background: var(--biru-muda); }
   button.tautan:hover { text-decoration: underline; }
 }
 

@@ -29,7 +29,7 @@ Hubungkan ke proyek. Ganti `REF_PROYEK` dengan 20 huruf di alamat dashboard (`su
 npx supabase link REF_PROYEK
 ```
 
-Lihat dulu apa yang akan dijalankan. Harus muncul tiga migrasi:
+Lihat dulu apa yang akan dijalankan. Di proyek yang masih kosong harus muncul enam migrasi. Di proyek yang sudah berjalan, hanya yang belum pernah dikirim:
 
 ```powershell
 npx supabase db push --remote --dry-run
@@ -41,10 +41,10 @@ Jalankan:
 npx supabase db push --remote
 ```
 
-Kirim fungsi pembuat akun bidan:
+Kirim fungsi pembuat dan pengubah akun:
 
 ```powershell
-npx supabase functions deploy buat-bidan --use-api
+npx supabase functions deploy buat-bidan ubah-akun --use-api
 ```
 
 Jangan menjalankan `supabase config push`. Perintah itu mengirim pengaturan lokal ke proyek online.
@@ -68,7 +68,10 @@ Buat file `.env.production.local` di folder proyek. File ini diabaikan Git. Isin
 ```
 VITE_SUPABASE_URL=https://REF_PROYEK.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_NO_WA_ADMIN=0812xxxxxxxx
 ```
+
+`VITE_NO_WA_ADMIN` adalah nomor WhatsApp admin. Nomor ini terlihat oleh siapa pun yang membuka halaman jam kosong.
 
 Kunci yang diawali `sb_secret_` tidak boleh dipakai di sini. Skrip deploy menolaknya, juga menolak alamat database lokal.
 
@@ -116,13 +119,23 @@ Kalau alamat ini suatu saat dilepas, hapus CNAME dulu, baru hapus dari Custom do
 - [ ] Bidan masuk dari HP lain, hanya melihat booking miliknya, lalu menandai selesai dan lunas.
 - [ ] Angka di Rekap cocok.
 - [ ] Ekspor CSV terunduh dan bisa dibuka.
+- [ ] Halaman `/jam-kosong` terbuka tanpa login, dan tombol setelah memilih jam membuka chat ke nomor admin yang benar.
 
 Booking percobaan ikut terhitung di Rekap. Batalkan sebelum mulai dipakai, atau hapus lewat dashboard Supabase.
 
-## 6. Setelah online
+## 6. Kirim tautan jam kosong otomatis
+
+Di aplikasi WhatsApp Business milik admin, buka Fitur bisnis, **Pesan salam**, lalu nyalakan dan isi misalnya:
+
+> Halo Bunda, terima kasih sudah menghubungi Bee Babyspa. Cek jam kosong di sini: https://bee.attaq.my.id/jam-kosong
+
+Tautan yang sama bisa dipasang di bio Instagram. Hari libur belum bisa ditutup dari aplikasi, jadi jam di hari libur tetap tampil kosong.
+
+## 7. Setelah online
 
 - **Backup:** ekspor CSV dari halaman Rekap seminggu sekali. Paket Free tidak punya backup otomatis.
 - **Proyek dijeda:** Supabase menjeda proyek Free yang aktivitasnya rendah selama 7 hari, misalnya saat libur panjang. Ada email peringatan sebelumnya. Proyek dapat dipulihkan dari dashboard sampai 1 tahun setelah dijeda.
-- **Bidan lupa password:** belum bisa diganti dari aplikasi. Lakukan dari dashboard Supabase.
-- **Mengirim versi baru:** jika ada migrasi baru, jalankan `npx supabase db push --remote` dulu, baru `npm run deploy`.
+- **Bidan lupa password:** admin memberi password baru dari halaman Bidan, tombol Ubah akun.
+- **Admin lupa password:** lakukan dari dashboard Supabase.
+- **Mengirim versi baru:** jika ada migrasi baru, jalankan `npx supabase db push --remote` dulu, dan jika isi `supabase/functions` berubah, kirim lagi fungsinya seperti di bagian 2. Baru setelah itu `npm run deploy`.
 - **Versi baru bermasalah:** di dashboard Cloudflare, buka `beebabyspa`, Deployments, pilih versi sebelumnya, lalu Rollback. Database tidak ikut kembali.

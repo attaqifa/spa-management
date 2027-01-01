@@ -2,6 +2,7 @@
 // Hanya memeriksa dan membuild, tanpa mengirim: npm run deploy -- --dry-run
 import { execSync } from 'node:child_process'
 import { loadEnv } from 'vite'
+import { normalkanWa } from '../src/util.ts'
 
 const env = loadEnv('production', process.cwd(), 'VITE_')
 const url = env.VITE_SUPABASE_URL ?? ''
@@ -12,7 +13,9 @@ const salah = !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)
   ? `VITE_SUPABASE_URL bukan alamat Supabase online: ${url || '(kosong)'}`
   : !key.startsWith('sb_publishable_')
     ? 'VITE_SUPABASE_PUBLISHABLE_KEY harus diawali sb_publishable_. Jangan pernah memakai kunci sb_secret_ di web.'
-    : null
+    : !normalkanWa(env.VITE_NO_WA_ADMIN ?? '')
+      ? 'VITE_NO_WA_ADMIN belum diisi nomor WhatsApp admin yang benar, misalnya 0812xxxxxxxx.'
+      : null
 if (salah) {
   console.error(`${salah}\nIsi .env.production.local, lihat docs/deploy.md.`)
   process.exit(1)

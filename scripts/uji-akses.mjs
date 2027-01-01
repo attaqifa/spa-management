@@ -34,7 +34,7 @@ async function buatAkun(peran) {
   const email = `${peran}-${randomUUID()}@uji.test`
   const password = randomUUID()
   const { user } = await ok(server.auth.admin.createUser({ email, password, email_confirm: true }))
-  await ok(server.from('pengguna').insert({ id: user.id, nama: `Uji ${peran}`, peran, bisa_ditugaskan: true }))
+  await ok(server.from('pengguna').insert({ id: user.id, nama: `Uji ${peran}`, peran, bisa_ditugaskan: peran === 'bidan' }))
   const klien = tamu()
   await ok(klien.auth.signInWithPassword({ email, password }))
   return { id: user.id, klien }
@@ -111,6 +111,8 @@ const item = [{ anak_id: milikB.anak.id, layanan_id: layanan.id }]
 const simpan = (klien, p_id, p_data, p_item) => klien.rpc('simpan_booking', { p_id, p_data, p_item })
 
 await ditolak(simpan(bidanB.klien, null, data(milikB.pelanggan.id), item), 'bidan membuat booking')
+await ditolak(simpan(admin.klien, null, { ...data(milikB.pelanggan.id), bidan_id: admin.id }, item), 'admin ditugaskan')
+await ditolak(admin.klien.from('pengguna').update({ bisa_ditugaskan: true }).eq('id', admin.id), 'admin dijadikan bisa ditugaskan')
 await ditolak(simpan(admin.klien, null, data(milikB.pelanggan.id), []), 'tanpa layanan')
 await ditolak(simpan(admin.klien, null, data(milikB.pelanggan.id), [{ anak_id: milikA.anak.id, layanan_id: layanan.id }]), 'anak pelanggan lain')
 const jumlah = async () => (await ok(admin.klien.from('booking').select('id'))).length
@@ -131,6 +133,57 @@ await ok(simpan(admin.klien, idBooking, data(milikB.pelanggan.id), [
 assert.deepEqual((await itemBooking()).map((i) => i.harga), [100000, 150000], 'item lama tetap harga lama')
 await ditolak(simpan(admin.klien, idBooking, data(milikA.pelanggan.id), item), 'ganti pelanggan')
 
+// Halaman publik: tanpa login hanya mendapat nama layanan dan jam kosong.
+const publik = (await ok(anonim.rpc('layanan_publik'))).find((l) => l.id === layanan.id)
+assert.deepEqual(publik, { id: layanan.id, nama: 'Uji pijat', kategori: '', durasi_menit: 60 }, 'tanpa harga')
+const hariKe = (n) => new Date(Date.parse(hariIniWib) + n * 86_400_000).toISOString().slice(0, 10)
+const jamKosong = (tanggal, daftar = [layanan.id], homecare = false) => ok(anonim.rpc('jam_kosong', { p_tanggal: tanggal, p_daftar_layanan: daftar, p_homecare: homecare }))
+
+// Jeda: dibaca semua pengguna, diubah admin saja.
+const aturJeda = (klien, persiapan_menit, perjalanan_menit) =>
+  ok(klien.from('pengaturan').update({ persiapan_menit, perjalanan_menit }).eq('id', true).select('id'))
+const jedaAsli = (await ok(bidanB.klien.from('pengaturan').select('*')))[0]
+await ditolak(anonim.from('pengaturan').select('id'), 'anonim membaca pengaturan')
+assert.equal((await aturJeda(bidanB.klien, 0, 0)).length, 0, 'bidan mengubah jeda')
+await ditolak(admin.klien.from('pengaturan').insert({ id: false }), 'baris pengaturan kedua')
+await ditolak(admin.klien.from('pengaturan').update({ persiapan_menit: -1 }).eq('id', true), 'jeda negatif')
+try {
+assert.equal((await aturJeda(admin.klien, 0, 0)).length, 1, 'admin mengubah jeda')
+// Semua bidan, termasuk akun contoh, dibuat sibuk 10.00 sampai 11.00.
+const semuaBidan = await ok(server.from('pengguna').select('id').eq('aktif', true).eq('bisa_ditugaskan', true))
+for (const { id } of semuaBidan) {
+  await ok(simpan(admin.klien, null, { ...data(milikB.pelanggan.id), bidan_id: id, tanggal: hariKe(20) }, [item[0]]))
+}
+const penuh = await jamKosong(hariKe(20))
+for (const j of ['09:30:00', '10:00:00', '10:30:00']) assert.ok(!penuh.includes(j), `${j} bentrok`)
+for (const j of ['09:00:00', '11:00:00', '19:00:00']) assert.ok(penuh.includes(j), `${j} kosong`)
+assert.deepEqual(await ok(anonim.rpc('jam_kosong', { p_tanggal: hariKe(20), p_layanan: layanan.id })), penuh, 'bentuk lama, satu layanan')
+// Dua layanan: 60 + 60 menit, jadi 08.30 dan 09.00 ikut bentrok.
+const berdua = await jamKosong(hariKe(20), [layanan.id, layanan.id])
+for (const j of ['08:30:00', '09:00:00', '10:30:00']) assert.ok(!berdua.includes(j), `${j} bentrok untuk dua layanan`)
+for (const j of ['08:00:00', '11:00:00']) assert.ok(berdua.includes(j), `${j} kosong untuk dua layanan`)
+assert.deepEqual(await jamKosong(hariKe(20), []), [], 'tanpa layanan')
+assert.deepEqual(await jamKosong(hariKe(20), [layanan.id, randomUUID()]), [], 'ada layanan yang tidak dikenal')
+assert.deepEqual(await ok(anonim.rpc('jam_kosong', { p_tanggal: hariKe(20), p_daftar_layanan: [layanan.id] })), penuh, 'bentuk lama, tanpa tempat')
+// Persiapan 15 menit, perjalanan 30 menit. Semua sibuk 10.00 sampai 11.00 di outlet.
+await aturJeda(admin.klien, 15, 30)
+const isiJam = (kosong, tutup, buka, kata) => {
+  for (const j of tutup) assert.ok(!kosong.includes(j), `${kata}: ${j} penuh`)
+  for (const j of buka) assert.ok(kosong.includes(j), `${kata}: ${j} kosong`)
+}
+isiJam(await jamKosong(hariKe(20)), ['09:00:00', '11:00:00'], ['08:30:00', '11:30:00'], 'jeda persiapan')
+isiJam(await jamKosong(hariKe(20), [layanan.id], true), ['08:30:00', '11:30:00'], ['08:00:00', '12:00:00'], 'jeda homecare')
+await ok(server.from('booking').update({ lokasi: 'homecare' }).eq('pelanggan_id', milikB.pelanggan.id).eq('tanggal', hariKe(20)))
+isiJam(await jamKosong(hariKe(20)), ['08:30:00', '11:30:00'], ['08:00:00', '12:00:00'], 'outlet setelah homecare')
+} finally {
+  await ok(server.from('pengaturan').update({ persiapan_menit: jedaAsli.persiapan_menit, perjalanan_menit: jedaAsli.perjalanan_menit }).eq('id', true))
+}
+await ok(server.from('booking').update({ status: 'batal' }).eq('bidan_id', bidanB.id).eq('tanggal', hariKe(20)))
+assert.ok((await jamKosong(hariKe(20))).includes('10:00:00'), 'cukup satu bidan bebas, dan booking batal tidak dihitung')
+assert.deepEqual(await jamKosong(hariKe(-1)), [], 'hari lalu')
+assert.deepEqual(await jamKosong(hariKe(31)), [], 'lebih dari 30 hari')
+assert.ok((await jamKosong(hariIniWib)).every((j) => j > new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', timeStyle: 'medium' }).format(new Date())), 'jam yang sudah lewat')
+
 // Edge Function buat-bidan.
 const isian = () => ({ nama: 'Bidan baru', email: `baru-${randomUUID()}@uji.test`, password: randomUUID() })
 await ditolak(anonim.functions.invoke('buat-bidan', { body: isian() }), 'anonim membuat akun')
@@ -143,14 +196,49 @@ assert.deepEqual(dibuat, { peran: 'bidan', aktif: true })
 await ok(tamu().auth.signInWithPassword({ email: akunBaru.email, password: akunBaru.password }))
 await ditolak(admin.klien.functions.invoke('buat-bidan', { body: akunBaru }), 'email ganda')
 
+// Edge Function ubah-akun.
+const ubahAkun = (klien, body) => klien.functions.invoke('ubah-akun', { body })
+const bisaMasuk = async (email, password) => !(await tamu().auth.signInWithPassword({ email, password })).error
+await ditolak(ubahAkun(anonim, { id: idBaru }), 'anonim membaca akun')
+await ditolak(ubahAkun(bidanB.klien, { id: idBaru }), 'bidan membaca akun bidan lain')
+await ditolak(ubahAkun(bidanB.klien, { id: idBaru, nama: 'x' }), 'bidan mengubah akun bidan lain')
+await ditolak(ubahAkun(bidanB.klien, { id: admin.id, password: randomUUID() }), 'bidan mengubah akun admin')
+const adminLain = await buatAkun('admin')
+await ditolak(ubahAkun(admin.klien, { id: adminLain.id, password: randomUUID() }), 'admin mengubah akun admin lain')
+assert.equal((await ok(ubahAkun(admin.klien, { id: idBaru }))).email, akunBaru.email)
+await ditolak(ubahAkun(admin.klien, { id: idBaru, password: '123' }), 'password baru terlalu pendek')
+await ditolak(ubahAkun(admin.klien, { id: idBaru, nama: ' ' }), 'nama kosong')
+const { email: emailAdmin } = await ok(ubahAkun(admin.klien, { id: admin.id }))
+await ditolak(ubahAkun(admin.klien, { id: idBaru, email: emailAdmin }), 'email milik akun lain')
+// Admin mengubah akun bidan tanpa password lama, dan sesi bidan itu berakhir.
+const sesiBidan = tamu()
+await ok(sesiBidan.auth.signInWithPassword({ email: akunBaru.email, password: akunBaru.password }))
+const akunUbah = { nama: 'Nama baru', email: `ubah-${randomUUID()}@uji.test`, password: randomUUID() }
+await ok(ubahAkun(admin.klien, { id: idBaru, ...akunUbah }))
+assert.ok(await bisaMasuk(akunUbah.email, akunUbah.password), 'masuk dengan email dan password baru')
+assert.ok(!(await bisaMasuk(akunBaru.email, akunBaru.password)), 'email dan password lama tidak berlaku')
+await ditolak(sesiBidan.auth.refreshSession(), 'sesi lama berakhir')
+assert.equal((await ok(admin.klien.from('pengguna').select('nama').eq('id', idBaru).single())).nama, 'Nama baru')
+// Akun sendiri: nama bebas, email dan password perlu password sekarang. Peran tidak bisa ikut diubah.
+const bidanBaru = tamu()
+await ok(bidanBaru.auth.signInWithPassword({ email: akunUbah.email, password: akunUbah.password }))
+await ok(ubahAkun(bidanBaru, { id: idBaru, nama: 'Ubah sendiri', peran: 'admin' }))
+assert.deepEqual(await ok(bidanBaru.from('pengguna').select('nama, peran').single()), { nama: 'Ubah sendiri', peran: 'bidan' })
+const sandiBaru = randomUUID()
+await ditolak(ubahAkun(bidanBaru, { id: idBaru, password: sandiBaru }), 'tanpa password sekarang')
+await ditolak(ubahAkun(bidanBaru, { id: idBaru, email: `y-${randomUUID()}@uji.test`, password_lama: 'salah' }), 'password sekarang salah')
+await ok(ubahAkun(bidanBaru, { id: idBaru, password: sandiBaru, password_lama: akunUbah.password }))
+assert.ok(await bisaMasuk(akunUbah.email, sandiBaru), 'password baru sendiri')
+
 // Akun nonaktif kehilangan akses.
 await ok(admin.klien.from('pengguna').update({ aktif: false }).eq('id', bidanA.id))
 assert.equal((await ok(bidanA.klien.from('booking').select('id'))).length, 0, 'bidan nonaktif')
 await ditolak(bidanA.klien.rpc('tandai_status', { p_booking: milikA.booking.id, p_status: 'batal' }), 'bidan nonaktif memanggil fungsi')
+await ditolak(ubahAkun(bidanA.klien, { id: bidanA.id, nama: 'x' }), 'bidan nonaktif mengubah akunnya')
 
 // Bersihkan data uji supaya tidak tercampur dengan data di database lokal.
-const akunUji = [admin.id, bidanA.id, bidanB.id, idBaru]
-await ok(server.from('booking').delete().in('bidan_id', akunUji))
+const akunUji = [admin.id, bidanA.id, bidanB.id, idBaru, adminLain.id]
+await ok(server.from('booking').delete().in('pelanggan_id', [milikA.pelanggan.id, milikB.pelanggan.id]))
 await ok(server.from('pelanggan').delete().in('id', [milikA.pelanggan.id, milikB.pelanggan.id]))
 await ok(server.from('layanan').delete().eq('id', layanan.id))
 await ok(server.from('pengguna').delete().in('id', akunUji))

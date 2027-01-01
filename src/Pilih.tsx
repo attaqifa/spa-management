@@ -35,14 +35,14 @@ export function Pilih<T extends string>({ label, opsi, nilai, onUbah, disabled, 
   }
 
   return (
-    <fieldset className={bentuk === 'jam' ? 'pilih jam-pilih' : 'pilih'}>
+    <fieldset className={bentuk === 'jam' ? `pilih jam-pilih${opsi.some((o) => o.ket) ? ' berket' : ''}` : 'pilih'}>
       <legend>{label}</legend>
       {opsi.map((o) => (
         <label key={o.nilai} className={o.tanda ? 'terisi' : o.rentang ? 'rentang' : undefined}>
           <input type="radio" required={wajib} name={nama} value={o.nilai} checked={nilai === o.nilai} disabled={disabled} onChange={() => onUbah(o.nilai)} />
           <span className={o.ikon ? 'berikon' : undefined}>{o.ikon}{o.judul}</span>
           {o.ket && <small>{o.ket}</small>}
-          {o.tanda && <span className="tersembunyi">, bentrok</span>}
+          {o.tanda && !o.ket && <span className="tersembunyi">, bentrok</span>}
         </label>
       ))}
     </fieldset>

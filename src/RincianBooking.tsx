@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { AksiBooking } from './AksiBooking'
 import { useAuth } from './auth'
-import { lamaMenit, perluDiingatkan, PILIH_BOOKING, rentang, tautanPeta, tautanWa, tulisTanggal, type Booking } from './booking'
+import { lamaMenit, perluDiingatkan, PILIH_BOOKING, rentang, tautanPeta, tautanWa, tulisJumlah, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
 import { Kosong } from './Kosong'
@@ -10,7 +10,7 @@ import { Chat, Jam, Lembar, Lencana, Pensil, Pin, Rumah, Tambah, Toko } from './
 import { Kembali } from './Kembali'
 import { Status } from './Status'
 import { supabase } from './supabase'
-import { idSah, rupiah, tagihan, tulisUmur } from './util'
+import { idSah, rupiah, tagihan, tulisLama, tulisUmur } from './util'
 
 export function RincianBooking() {
   const { id = '' } = useParams()
@@ -56,6 +56,8 @@ export function RincianBooking() {
           <strong>{rentang(b.jam_mulai, lamaMenit(b))}</strong>
           <br />
           {tulisTanggal(b.tanggal)}
+          <br />
+          {tulisJumlah(b)}
         </dd>
         <dt>{b.lokasi === 'homecare' ? <Rumah /> : <Toko />}Tempat</dt>
         <dd>
@@ -81,7 +83,7 @@ export function RincianBooking() {
           <div key={i.id}>
             <dt>
               {i.nama_layanan}
-              <small>{i.anak && `${i.anak.nama}, ${tulisUmur(i.anak)}`}</small>
+              <small>{i.anak && `${i.anak.nama}, ${tulisUmur(i.anak)} · `}{tulisLama(i.durasi_menit)}</small>
             </dt>
             <dd>{rupiah(i.harga)}</dd>
           </div>
