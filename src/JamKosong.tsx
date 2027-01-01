@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import kaki from './aset/kaki.svg'
+import nama from './aset/nama.svg'
 import { tulisTanggal } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
@@ -41,9 +42,10 @@ export function JamKosong() {
 
   return (
     <>
+      <meta name="theme-color" content="#ffffff" />
       <header>
         <img src={kaki} alt="" width="27" height="28" />
-        <strong>Bee Babyspa</strong>
+        <img className="nama" src={nama} alt="Bee Babyspa" width="100" height="27" />
       </header>
       <main className="jam-kosong">
         <div className="pita">
@@ -136,11 +138,11 @@ function PilihLayanan({ layanan, pilihan, onUbah }: { layanan: Layanan[]; piliha
           </label>
         ))}
       </fieldset>
-      {/* Yang dipilih bisa ada di kategori lain, jadi namanya selalu ditulis di sini. */}
-      {pilihan.length > 0 && (
+      {/* Yang dipilih bisa ada di kategori lain, jadi namanya ditulis lagi di sini. */}
+      {pilihan.length > (kelompok.length > 1 ? 0 : 1) && (
         <p className="total-layanan" role="status">
           <strong>{pilihan.length} layanan, total {tulisLama(lamaTotal(pilihan))}</strong>
-          <span>{tulisDaftar(pilihan)}</span>
+          {kelompok.length > 1 && <span>{tulisDaftar(pilihan)}</span>}
         </p>
       )}
     </section>

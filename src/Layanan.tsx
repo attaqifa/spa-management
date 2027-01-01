@@ -10,7 +10,7 @@ import { PanahKanan, Pensil, Tambah } from './Ikon'
 import { InputAngka } from './InputAngka'
 import { kabarkan } from './Kabar'
 import { supabase } from './supabase'
-import { perKategori, rupiah } from './util'
+import { perKategori, rupiah, tulisLama } from './util'
 
 type Baris = { id: string; nama: string; kategori: string; harga: number; durasi_menit: number; aktif: boolean }
 
@@ -36,7 +36,7 @@ export function Layanan() {
         <FormLayanan awal={l} kategori={kategori} onSelesai={selesai} onBatal={() => setDiubah(null)} />
       ) : (
         <button className="baris baris-dua" onClick={() => setDiubah(l)}>
-          <strong>{l.nama} <small>{l.durasi_menit} mnt</small></strong>
+          <strong>{l.nama} <small>{tulisLama(l.durasi_menit)}</small></strong>
           <b>{rupiah(l.harga)}</b>
           <Pensil />
         </button>
@@ -55,7 +55,7 @@ export function Layanan() {
       <div className="pita">
         <div className="kepala">
           <h1>Layanan</h1>
-          {diubah !== 'baru' && data?.length !== 0 && <button onClick={() => setDiubah('baru')}><Tambah />Layanan</button>}
+          {diubah !== 'baru' && data?.length !== 0 && <button onClick={() => setDiubah('baru')}><Tambah />Layanan baru</button>}
         </div>
       </div>
       {galat && <Gagal pesan={galat} onUlang={muatUlang} />}
@@ -110,7 +110,7 @@ function FormLayanan({ awal, kategori, onSelesai, onBatal }: { awal: Baris | nul
       ? await supabase.from('layanan').update(isi).eq('id', awal.id)
       : await supabase.from('layanan').insert(isi)
     setProses(false)
-    if (error) setPesan('Gagal menyimpan. Periksa isian lalu coba lagi.')
+    if (error) setPesan('Gagal menyimpan. Periksa isian dan koneksi, lalu coba lagi.')
     else onSelesai()
   }
 

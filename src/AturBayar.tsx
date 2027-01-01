@@ -83,7 +83,7 @@ function FormBayar({ awal, onSelesai, onBatal }: { awal: AturanBayar; onSelesai:
       .eq('id', true)
       .select('id')
     setProses(false)
-    if (error || data.length === 0) setPesan('Gagal menyimpan. Periksa isian lalu coba lagi.')
+    if (error || data.length === 0) setPesan('Gagal menyimpan. Periksa isian dan koneksi, lalu coba lagi.')
     else onSelesai()
   }
 

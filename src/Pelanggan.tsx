@@ -57,7 +57,7 @@ function Daftar() {
       <div className="pita">
         <div className="kepala">
           <h1>Pelanggan</h1>
-          {!tambah && !belumAda && <button onClick={() => setTambah(true)}><Tambah />Pelanggan</button>}
+          {!tambah && !belumAda && <button onClick={() => setTambah(true)}><Tambah />Pelanggan baru</button>}
         </div>
         {!tambah && !belumAda && (
           <input type="search" aria-label="Cari pelanggan" placeholder="Cari nama atau nomor WA" value={cari} onChange={(e) => setCari(e.target.value)} />
@@ -74,7 +74,7 @@ function Daftar() {
       )}
       {data?.length === 0 && kata && !basi && !galat && !tambah && (
         <Kosong judul={`“${kata}” tidak ditemukan`}>
-          <p>Periksa ejaannya, atau ketuk tombol Pelanggan untuk menambahkannya.</p>
+          <p>Periksa ejaannya, atau ketuk Pelanggan baru untuk menambahkannya.</p>
         </Kosong>
       )}
       <ul className="daftar padat">
@@ -155,7 +155,7 @@ function Rincian() {
                 {p.alamat || 'Alamat belum diisi'}
               </p>
               <div className="tombol">
-                <Link className="tombol-utama" to={`/booking/baru?pelanggan=${p.id}`}><Tambah />Booking</Link>
+                <Link className="tombol-utama" to={`/booking/baru?pelanggan=${p.id}`}><Tambah />Booking baru</Link>
                 <a className="tombol-kedua" href={`https://wa.me/${p.no_wa}`} target="_blank" rel="noreferrer"><Chat />Chat WA</a>
               </div>
             </>
@@ -163,7 +163,7 @@ function Rincian() {
 
           <div className="kepala bagian">
             <h2>Anak</h2>
-            {anakDiubah !== 'baru' && <button className="tautan" onClick={() => setAnakDiubah('baru')}><Tambah />Anak</button>}
+            {anakDiubah !== 'baru' && <button className="tautan" onClick={() => setAnakDiubah('baru')}><Tambah />Tambah anak</button>}
           </div>
           {anakDiubah === 'baru' && formAnak(null)}
           {anak.galat && <Gagal pesan={anak.galat} onUlang={anak.muatUlang} />}
@@ -339,7 +339,7 @@ export function FormAnak({ pelangganId, awal, onSelesai, onBatal }: { pelangganI
       ? await supabase.from('anak').update(isi).eq('id', awal.id)
       : await supabase.from('anak').insert(isi)
     setProses(false)
-    if (error) setPesan('Gagal menyimpan. Periksa isian lalu coba lagi.')
+    if (error) setPesan('Gagal menyimpan. Periksa isian dan koneksi, lalu coba lagi.')
     else {
       kabarkan('Data anak tersimpan.')
       onSelesai()

@@ -35,7 +35,7 @@ export function Pilih<T extends string>({ label, opsi, nilai, onUbah, disabled, 
   }
 
   return (
-    <fieldset className={bentuk === 'jam' ? `pilih jam-pilih${opsi.some((o) => o.ket) ? ' berket' : ''}` : 'pilih'}>
+    <fieldset className={bentuk === 'jam' ? `pilih jam-pilih${opsi.some((o) => o.ket !== undefined) ? ' berket' : ''}` : 'pilih'}>
       <legend>{label}</legend>
       {opsi.map((o) => (
         <label key={o.nilai} className={o.tanda ? 'terisi' : o.rentang ? 'rentang' : o.mepet ? 'mepet' : undefined}>
