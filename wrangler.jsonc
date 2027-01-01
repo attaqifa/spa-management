@@ -1,11 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Nama ini menjadi alamat web: beebabyspa.<subdomain-akun>.workers.dev
+  // Cloudflare Pages, bukan Workers: Pages menerima subdomain yang DNS-nya di luar Cloudflare.
+  // Alamat seperti /rekap otomatis diarahkan ke index.html selama tidak ada 404.html.
   "name": "beebabyspa",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./dist",
-    // Alamat seperti /rekap ditangani aplikasi, bukan file.
-    "not_found_handling": "single-page-application"
-  }
+  "pages_build_output_dir": "./dist"
 }

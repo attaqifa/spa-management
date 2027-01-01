@@ -78,6 +78,12 @@ Masuk ke akun Cloudflare usaha:
 npx wrangler login
 ```
 
+Buat proyek Pages, sekali saja. `--force` diperlukan karena tanpa itu Wrangler mengalihkan ke Workers, yang mengharuskan seluruh DNS domain pindah ke Cloudflare:
+
+```powershell
+npx wrangler pages project create beebabyspa --production-branch main --force
+```
+
 Periksa tanpa mengirim:
 
 ```powershell
@@ -90,7 +96,17 @@ Kirim:
 npm run deploy
 ```
 
-Saat pertama kali, Cloudflare meminta nama subdomain. Alamat web menjadi `https://beebabyspa.SUBDOMAIN.workers.dev`.
+Alamat web: `https://beebabyspa.pages.dev`.
+
+### Alamat sendiri: bee.attaq.my.id
+
+DNS `attaq.my.id` tetap di IDCloudHost. Jangan ganti nameserver, karena domain itu juga dipakai website lain. Urutannya penting, kalau terbalik muncul error 522:
+
+1. Dashboard Cloudflare: Workers & Pages, `beebabyspa`, Custom domains, **Set up a custom domain**, isi `bee.attaq.my.id`.
+2. Panel DNS IDCloudHost: tambah catatan CNAME dengan nama `bee` dan tujuan `beebabyspa.pages.dev`.
+3. Tunggu sampai statusnya aktif di dashboard Cloudflare.
+
+Kalau alamat ini suatu saat dilepas, hapus CNAME dulu, baru hapus dari Custom domains.
 
 ## 5. Periksa dari HP
 
@@ -109,4 +125,4 @@ Booking percobaan ikut terhitung di Rekap. Batalkan sebelum mulai dipakai, atau 
 - **Proyek dijeda:** Supabase menjeda proyek Free yang aktivitasnya rendah selama 7 hari, misalnya saat libur panjang. Ada email peringatan sebelumnya. Proyek dapat dipulihkan dari dashboard sampai 1 tahun setelah dijeda.
 - **Bidan lupa password:** belum bisa diganti dari aplikasi. Lakukan dari dashboard Supabase.
 - **Mengirim versi baru:** jika ada migrasi baru, jalankan `npx supabase db push --remote` dulu, baru `npm run deploy`.
-- **Versi baru bermasalah:** `npx wrangler rollback` mengembalikan web ke versi sebelumnya. Database tidak ikut kembali.
+- **Versi baru bermasalah:** di dashboard Cloudflare, buka `beebabyspa`, Deployments, pilih versi sebelumnya, lalu Rollback. Database tidak ikut kembali.

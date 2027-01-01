@@ -21,4 +21,6 @@ if (salah) {
 console.log(`Database: ${url}`)
 const jalankan = (perintah) => execSync(perintah, { stdio: 'inherit' })
 jalankan('npm run build')
-jalankan(`npx wrangler deploy${process.argv.includes('--dry-run') ? ' --dry-run' : ''}`)
+if (process.argv.includes('--dry-run')) console.log('Pemeriksaan selesai, tidak ada yang dikirim.')
+// --branch main = versi utama, dari cabang Git mana pun perintah ini dijalankan.
+else jalankan('npx wrangler pages deploy --branch main --commit-dirty=true')
