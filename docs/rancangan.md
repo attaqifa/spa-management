@@ -134,9 +134,9 @@ Ekspor CSV adalah salinan data, bukan pemulihan sekali klik.
 | 5 | Rekap dan ekspor | angka cocok dengan data contoh yang dihitung manual |
 | 6 | Deploy | bisa dibuka di HP lewat alamat Cloudflare |
 
-## 11. Asumsi yang perlu kamu cek
+## 11. Asumsi yang perlu dikonfirmasi
 
-Hal berikut belum kita bahas, jadi saya isi dengan dugaan:
+Hal berikut belum dibahas, sehingga diisi dengan dugaan:
 
 1. **Satu booking = satu kunjungan**, walaupun berisi dua anak.
 2. Zona waktu **WIB**.
@@ -144,7 +144,7 @@ Hal berikut belum kita bahas, jadi saya isi dengan dugaan:
 4. Tidak ada jeda perjalanan otomatis untuk homecare.
 5. Potongan mengurangi pemasukan layanan, bukan transport.
 
-## 12. Yang dibutuhkan dari kamu
+## 12. Yang perlu disiapkan pemilik
 
 - Akun dan proyek **Supabase** (tahap 1).
 - Akun **Cloudflare** (tahap 6).
