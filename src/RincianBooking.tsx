@@ -6,7 +6,7 @@ import { useData } from './data'
 import { Gagal } from './Gagal'
 import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
-import { Cetak, Chat, Jam, Lembar, Lencana, Pensil, Pin, Rumah, Tambah, Toko } from './Ikon'
+import { Cetak, Chat, Pensil, Pin, Tambah } from './Ikon'
 import { Kembali } from './Kembali'
 import { Status } from './Status'
 import { supabase } from './supabase'
@@ -25,6 +25,7 @@ export function RincianBooking() {
   if (!data) return <><div className="pita"><Kembali ke="/" /></div>{galat ? <Gagal pesan={galat} onUlang={muatUlang} /> : <Memuat />}</>
   if (!b) return <><div className="pita"><Kembali ke="/" /></div><Kosong judul="Booking tidak ditemukan"><p>Tautannya mungkin salah, atau booking ini bukan untuk akun Anda.</p></Kosong></>
 
+  const adaNota = b.status_bayar === 'lunas' && b.status !== 'batal'
   const { layanan, total } = tagihan(b.booking_item, b.potongan, b.biaya_transport)
 
   return (
@@ -51,28 +52,27 @@ export function RincianBooking() {
       {galat && <Gagal pesan={galat} onUlang={muatUlang} />}
 
       <dl className="fakta">
-        <dt><Jam />Waktu</dt>
+        <dt>Waktu</dt>
         <dd>
           <strong>{rentang(b.jam_mulai, lamaMenit(b))}</strong>
           <br />
           {tulisTanggal(b.tanggal)}
-          <br />
-          {tulisJumlah(b)}
+          {b.booking_item.length > 1 && <><br />{tulisJumlah(b)}</>}
         </dd>
-        <dt>{b.lokasi === 'homecare' ? <Rumah /> : <Toko />}Tempat</dt>
+        <dt>Tempat</dt>
         <dd>
           {b.lokasi === 'homecare' ? 'Homecare' : 'Outlet'}
           {b.lokasi === 'homecare' && b.alamat_kunjungan && `\n${b.alamat_kunjungan}`}
         </dd>
         {admin && (
           <>
-            <dt><Lencana />Bidan</dt>
+            <dt>Bidan</dt>
             <dd>{b.pengguna?.nama ?? '-'}</dd>
           </>
         )}
         {b.catatan && (
           <>
-            <dt><Lembar />Catatan</dt>
+            <dt>Catatan</dt>
             <dd>{b.catatan}</dd>
           </>
         )}
@@ -114,13 +114,11 @@ export function RincianBooking() {
 
       <AksiBooking key={b.id} booking={b} admin={admin} memuat={memuat} onBerubah={muatUlang} />
 
-      {b.status_bayar === 'lunas' && b.status !== 'batal' && (
-        <div className="tombol"><Link className="tombol-kedua" to="nota"><Cetak />Cetak atau kirim nota</Link></div>
-      )}
-      {admin && (
-        <div className="tombol bawah-nota">
-          <Link className="tombol-kedua" to="ubah"><Pensil />Ubah booking</Link>
-          {b.status !== 'dipesan' && <Link className="tombol-kedua" to={`/booking/baru?pelanggan=${b.pelanggan_id}`}><Tambah />Booking lagi</Link>}
+      {(admin || adaNota) && (
+        <div className="tombol">
+          {adaNota && <Link className="tombol-kedua" to="nota"><Cetak />Cetak atau kirim nota</Link>}
+          {admin && <Link className="tombol-kedua" to="ubah"><Pensil />Ubah booking</Link>}
+          {admin && b.status !== 'dipesan' && <Link className="tombol-kedua" to={`/booking/baru?pelanggan=${b.pelanggan_id}`}><Tambah />Booking lagi</Link>}
         </div>
       )}
     </>

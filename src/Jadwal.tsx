@@ -95,7 +95,7 @@ export function Jadwal() {
         <h1 className="tersembunyi">Jadwal</h1>
         <div className="kepala">
           <PilihTanggal label="Tanggal" teks={tulisTanggal(tanggal, 'hari')} nilai={tanggal} onUbah={keTanggal} />
-          {admin && <Link className="tombol-utama" to={`/booking/baru?tanggal=${tanggal}`}><Tambah />Booking</Link>}
+          {admin && <Link className="tombol-utama" aria-label="Booking baru" to={`/booking/baru?tanggal=${tanggal}`}><Tambah />Booking</Link>}
         </div>
 
         <div className="minggu" role="group" aria-label="Hari dalam minggu ini">
@@ -147,7 +147,7 @@ export function Jadwal() {
               {belumBayar > 0 && (
                 <>
                   {', '}
-                  <strong>{belumBayar} belum bayar</strong>
+                  <strong>{belumBayar} belum dibayar</strong>
                 </>
               )}
             </>

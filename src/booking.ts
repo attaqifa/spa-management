@@ -53,6 +53,7 @@ export const tulisJumlah = (b: { booking_item: { durasi_menit: number }[] }) => 
 /** "09:00–10:30" */
 export const rentang = (jam: string, menit: number) => `${jam.slice(0, 5)}–${keJam(keMenit(jam) + menit)}`
 
+/** Bentuk `hari` menulis tahunnya hanya jika bukan tahun ini. */
 export const tulisTanggal = (tanggal: string, bentuk: 'panjang' | 'hari' | 'pendek' | 'ringkas' = 'panjang') =>
   new Date(tanggal + 'T00:00:00').toLocaleDateString(
     'id-ID',
@@ -60,7 +61,9 @@ export const tulisTanggal = (tanggal: string, bentuk: 'panjang' | 'hari' | 'pend
       ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
       : bentuk === 'ringkas'
         ? { weekday: 'short', day: 'numeric', month: 'short' }
-        : { weekday: bentuk === 'hari' ? 'long' : undefined, day: 'numeric', month: 'short', year: 'numeric' },
+        : bentuk === 'hari'
+          ? { weekday: 'long', day: 'numeric', month: 'short', year: tanggal.slice(0, 4) === hariIni().slice(0, 4) ? undefined : 'numeric' }
+          : { day: 'numeric', month: 'short', year: 'numeric' },
   )
 
 export const tautanPeta = (alamat: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(alamat)}`

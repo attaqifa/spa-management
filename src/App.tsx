@@ -1,6 +1,7 @@
 import { useEffect, type ComponentType, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, ScrollRestoration, useLocation } from 'react-router-dom'
 import kaki from './aset/kaki.svg'
+import nama from './aset/nama.svg'
 import { Akun } from './Akun'
 import { useAuth, type Pengguna } from './auth'
 import { BelumBeres } from './BelumBeres'
@@ -61,10 +62,11 @@ function Rangka({ pengguna }: { pengguna: Pengguna }) {
   return (
     <div className={`rangka${boleh.length > 1 ? ' ada-menu' : ''}${mengisi ? ' mengisi' : ''}`}>
       <ScrollRestoration />
+      <meta name="theme-color" content="#ffffff" />
       <header>
         <img src={kaki} alt="" width="27" height="28" />
-        <strong>Bee Babyspa</strong>
-        <button className="tautan" popoverTarget="akun"><Orang />{pengguna.nama}</button>
+        <img className="nama" src={nama} alt="Bee Babyspa" width="100" height="27" />
+        <button className="tautan" popoverTarget="akun"><Orang /><span>{pengguna.nama}</span></button>
         <div id="akun" popover="auto">
           <p>
             <strong>{pengguna.nama}</strong>

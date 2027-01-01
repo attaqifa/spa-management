@@ -42,7 +42,7 @@ export function Bidan() {
       <div className="pita">
         <div className="kepala">
           <h1>Bidan</h1>
-          {!tambah && <button onClick={() => setTambah(true)}><Tambah />Akun bidan</button>}
+          {!tambah && <button onClick={() => setTambah(true)}><Tambah />Bidan baru</button>}
         </div>
       </div>
       {galat && <Gagal pesan={galat} onUlang={muatUlang} />}

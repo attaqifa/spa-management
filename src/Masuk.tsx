@@ -30,20 +30,19 @@ export function Masuk() {
 
   return (
     <main className="masuk">
-      <h1><img src={logo} alt="Bee Babyspa" width="590" height="625" /></h1>
+      <meta name="theme-color" content="#ffc94d" />
+      <div className="merek"><img src={logo} alt="Bee Babyspa" width="590" height="625" /></div>
       <form onSubmit={kirim}>
+        <h1>Masuk</h1>
         <label>
           Email
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label>
-          Password
-          <input type={lihat ? 'text' : 'password'} autoCapitalize="none" autoComplete="current-password" required value={sandi} onChange={(e) => setSandi(e.target.value)} />
-        </label>
-        <label className="centang">
-          <input type="checkbox" checked={lihat} onChange={(e) => setLihat(e.target.checked)} />
-          Tampilkan password
-        </label>
+        <div className="sandi">
+          <label htmlFor="sandi">Password</label>
+          <input id="sandi" type={lihat ? 'text' : 'password'} autoCapitalize="none" autoComplete="current-password" required value={sandi} onChange={(e) => setSandi(e.target.value)} />
+          <button type="button" className="tautan" aria-label={lihat ? 'Sembunyikan password' : 'Lihat password'} onClick={() => setLihat(!lihat)}>{lihat ? 'Sembunyikan' : 'Lihat'}</button>
+        </div>
         <label className="centang">
           <input type="checkbox" checked={simpan} onChange={(e) => setSimpan(e.target.checked)} />
           Simpan login di perangkat ini

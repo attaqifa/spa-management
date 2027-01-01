@@ -147,7 +147,7 @@ export function AksiBooking({ booking: b, admin, memuat, onBerubah }: Prop) {
       {admin && !yakin && (b.status !== 'dipesan' || lunas) && (
         // `key` menutup kembali bagian ini setelah status atau pembayaran berubah.
         <details key={`${b.status}|${b.status_bayar}|${b.metode_bayar}|${b.tanggal_bayar}`} className="koreksi">
-          <summary><PanahKanan />Koreksi</summary>
+          <summary><PanahKanan />Koreksi {[b.status !== 'dipesan' && 'status', lunas && 'pembayaran'].filter(Boolean).join(' atau ')}</summary>
           <div>
           {b.status !== 'dipesan' && (
             <button className="kedua" disabled={sibuk} onClick={() => jalankan('dipesan', ubah({ status: 'dipesan' }), 'Status dikembalikan ke dipesan.')}>

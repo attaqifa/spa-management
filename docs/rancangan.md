@@ -134,7 +134,7 @@ Grafik batang menampilkan pemasukan per hari: satu bulan di rekap bulanan, satu 
 | Belum beres | lewat harinya belum ditandai, belum dibayar, batal tetapi masih lunas | semua |
 | Detail booking | rincian, tombol chat WA, selesai, batal, lunas | semua |
 | Nota (`/booking/:id/nota`) | pratinjau, cetak, kirim lewat WA | semua |
-| Form booking | pilih pelanggan, anak, beberapa layanan sekaligus, bidan, waktu, lokasi | admin |
+| Form booking | pilih pelanggan, anak, beberapa layanan sekaligus, bidan, waktu, tempat | admin |
 | Pelanggan | cari, tambah, ubah, data anak, riwayat booking | admin |
 | Layanan | dikelompokkan per kategori, tambah, ubah harga dan durasi, nonaktifkan, atur jeda antar booking, QRIS, rekening, dan kepala nota | admin |
 | Bidan | buat akun, ubah nama, email, dan password, nonaktifkan | admin |
