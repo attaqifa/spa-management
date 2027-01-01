@@ -72,11 +72,18 @@ export const keMenit = (jam: string) => Number(jam.slice(0, 2)) * 60 + Number(ja
 export const keJam = (menit: number) =>
   `${String(Math.floor(menit / 60) % 24).padStart(2, '0')}:${String(menit % 60).padStart(2, '0')}`
 
-/** Selesai tepat saat jadwal berikutnya mulai tidak dianggap bentrok. */
-export function tumpangTindih(mulaiA: string, durasiA: number, mulaiB: string, durasiB: number): boolean {
+export type Lokasi = 'outlet' | 'homecare'
+export type Jeda = { persiapan_menit: number; perjalanan_menit: number }
+
+/** Menit kosong yang dibutuhkan di antara dua booking: persiapan, ditambah perjalanan jika salah satunya homecare. */
+export const jedaAntara = (jeda: Jeda, a: Lokasi, b: Lokasi) =>
+  jeda.persiapan_menit + (a === 'homecare' || b === 'homecare' ? jeda.perjalanan_menit : 0)
+
+/** Selesai tepat saat jadwal berikutnya mulai tidak dianggap bentrok, kecuali butuh jeda. */
+export function tumpangTindih(mulaiA: string, durasiA: number, mulaiB: string, durasiB: number, jeda = 0): boolean {
   const a = keMenit(mulaiA)
   const b = keMenit(mulaiB)
-  return a < b + durasiB && b < a + durasiA
+  return a < b + durasiB + jeda && b < a + durasiA + jeda
 }
 
 type BookingJadwal = {
@@ -84,17 +91,20 @@ type BookingJadwal = {
   bidan_id: string
   status: 'dipesan' | 'selesai' | 'batal'
   jam_mulai: string
+  lokasi: Lokasi
   booking_item: { durasi_menit: number }[]
 }
 
-/** Dari booking satu hari: id booking yang bentrok, dengan jam mulai lawannya. */
-export function cariBentrok(daftar: BookingJadwal[]): Map<string, string[]> {
+const TANPA_JEDA: Jeda = { persiapan_menit: 0, perjalanan_menit: 0 }
+
+/** Dari booking satu hari: id booking yang bentrok, dengan jam mulai lawannya. Dengan `jeda`, yang jaraknya kurang ikut dihitung. */
+export function cariBentrok(daftar: BookingJadwal[], jeda = TANPA_JEDA): Map<string, string[]> {
   const lama = (b: BookingJadwal) => b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
   const berlaku = daftar.filter((b) => b.status !== 'batal')
   const hasil = new Map<string, string[]>()
   for (const a of berlaku) {
     const lawan = berlaku.filter(
-      (b) => b.id !== a.id && b.bidan_id === a.bidan_id && tumpangTindih(a.jam_mulai, lama(a), b.jam_mulai, lama(b)),
+      (b) => b.id !== a.id && b.bidan_id === a.bidan_id && tumpangTindih(a.jam_mulai, lama(a), b.jam_mulai, lama(b), jedaAntara(jeda, a.lokasi, b.lokasi)),
     )
     if (lawan.length > 0) hasil.set(a.id, lawan.map((b) => b.jam_mulai.slice(0, 5)))
   }
@@ -211,3 +221,11 @@ export function tulisLama(menit: number) {
   const jam = Math.floor(menit / 60)
   return [jam && `${jam} jam`, (menit % 60 || !jam) && `${menit % 60} menit`].filter(Boolean).join(' ')
 }
+
+/**
+ * Jam mulai untuk kalender jam, 08.00 sampai 19.00: tiap jam bulat. Jam setengahan hanya
+ * ikut kalau jam bulatnya penuh tetapi setengahnya kosong, supaya daftarnya pendek.
+ */
+export const jamRingkas = (kosong: (jam: string) => boolean) =>
+  Array.from({ length: 23 }, (_, i) => keJam(8 * 60 + i * 30))
+    .filter((j) => j.endsWith(':00') || (kosong(j) && !kosong(`${j.slice(0, 2)}:00`)))

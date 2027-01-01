@@ -16,7 +16,7 @@ Satu outlet. Saat ini satu bidan, bisa ditambah. Data mulai dari kosong.
 |---|---|
 | Web | React, Vite, TypeScript (file statis) |
 | Database dan login | Supabase (paket Free, region Singapura) |
-| Pembuatan akun bidan | Supabase Edge Function |
+| Pembuatan dan perubahan akun | Supabase Edge Function |
 | Hosting web | Cloudflare (paket Free) |
 
 ## 3. Peran dan hak akses
@@ -29,12 +29,14 @@ Satu outlet. Saat ini satu bidan, bisa ditambah. Data mulai dari kosong.
 | Tandai selesai atau batal | ✅ | booking miliknya |
 | Catat pembayaran (jadi lunas) | ✅ | booking miliknya |
 | Koreksi atau batalkan pembayaran | ✅ | ❌ |
-| Kelola pelanggan, layanan, harga, akun bidan | ✅ | ❌ |
+| Kelola pelanggan, layanan, harga, jeda, akun bidan | ✅ | ❌ |
+| Ubah nama, email, dan password akun sendiri | ✅ | ✅ |
+| Ubah nama, email, dan password akun bidan | ✅ | ❌ |
 | Rekap dan ekspor data | ✅ | ❌ |
 
 Bidan melihat total tagihan di booking miliknya karena perlu menagih. Halaman rekap tidak tersedia untuknya.
 
-Satu akun admin bisa sekaligus ditandai sebagai bidan, sehingga bisa dipilih di booking.
+Hanya akun bidan yang bisa dipilih di booking. Admin tidak bisa ditugaskan, dan ini juga dijaga database. Jika admin ikut menangani kunjungan, buatkan akun bidan terpisah dengan email lain.
 
 ## 4. Struktur data
 
@@ -49,6 +51,8 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 
 **layanan**: id, nama, kategori *(teks bebas, boleh kosong)*, harga, durasi_menit, aktif
 - Layanan tidak dihapus, hanya dinonaktifkan.
+
+**pengaturan**: persiapan_menit, perjalanan_menit *(hanya satu baris)*
 
 **booking**: id, pelanggan_id, bidan_id, tanggal, jam_mulai, lokasi (`outlet` / `homecare`), alamat_kunjungan, status (`dipesan` / `selesai` / `batal`), biaya_transport, potongan, status_bayar (`belum` / `lunas`), metode_bayar (`tunai` / `transfer`), tanggal_bayar, catatan
 
@@ -66,7 +70,18 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 **Jadwal bentrok**
 - Lama booking = jumlah durasi semua item (dikerjakan berurutan).
 - Bentrok jika bidan yang sama punya booking lain yang waktunya tumpang tindih, dan statusnya bukan `batal`.
+- Di antara dua booking bidan yang sama juga perlu **jeda**: persiapan (awalnya 15 menit), ditambah perjalanan (awalnya 30 menit) jika salah satunya homecare. Jarak yang kurang dari itu ditandai "Jeda kurang". Lama booking dan tagihan tidak ikut berubah.
+- Kedua jeda diatur admin di halaman Layanan dan berlaku untuk semua bidan.
 - Hanya **peringatan**. Admin tetap bisa menyimpan.
+- Form booking memakai kalender jam yang sama dengan halaman pelanggan. Sebelum bidan dipilih, penuh berarti tidak ada bidan yang kosong. Setelah dipilih, jam mengikuti jadwal bidan itu.
+- Setelah jam dipilih, tiap bidan ditandai kosong atau bentrok di jam itu.
+
+**Jam kosong (halaman publik)**
+- Kalender jam untuk hari ini sampai 30 hari ke depan. Tiap jam bulat ditandai kosong atau penuh. Jam setengahan hanya tampil jika jam bulatnya penuh tetapi setengahnya kosong.
+- Pelanggan boleh memilih lebih dari satu layanan. Lamanya adalah jumlah durasi semuanya, sama seperti booking.
+- Sebuah jam kosong jika minimal satu bidan aktif bebas selama total durasi itu, termasuk jedanya. Pelanggan memilih outlet atau homecare karena jedanya berbeda.
+- Hanya informasi. Booking tetap dibuat admin setelah pelanggan chat, jadi jam belum terkunci saat diketuk.
+- Hari libur dan jam istirahat belum diperhitungkan. Jeda perjalanan sama untuk semua alamat.
 
 **Tagihan**
 - Layanan bersih = jumlah harga item − potongan.
@@ -103,13 +118,15 @@ Grafik batang menampilkan pemasukan per hari: satu bulan di rekap bulanan, satu 
 | Halaman | Isi | Akses |
 |---|---|---|
 | Masuk | email dan password | semua |
-| Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran | semua |
+| Jam kosong (`/jam-kosong`) | pilih layanan, tempat, dan hari, lihat jam kosong dan penuh, pilih jam lalu chat WA admin | publik, tanpa login |
+| Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran. Booking dengan lebih dari satu layanan menampilkan jumlah dan total lamanya | semua |
 | Belum beres | lewat harinya belum ditandai, belum dibayar, batal tetapi masih lunas | semua |
 | Detail booking | rincian, tombol chat WA, selesai, batal, lunas | semua |
 | Form booking | pilih pelanggan, anak, beberapa layanan sekaligus, bidan, waktu, lokasi | admin |
 | Pelanggan | cari, tambah, ubah, data anak, riwayat booking | admin |
-| Layanan | dikelompokkan per kategori, tambah, ubah harga dan durasi, nonaktifkan | admin |
-| Bidan | buat akun, nonaktifkan | admin |
+| Layanan | dikelompokkan per kategori, tambah, ubah harga dan durasi, nonaktifkan, atur jeda antar booking | admin |
+| Bidan | buat akun, ubah nama, email, dan password, nonaktifkan | admin |
+| Pengaturan akun (`/akun`) | nama, email, dan password sendiri, dibuka dari nama di kanan atas. Email dan password baru perlu password sekarang | semua |
 | Rekap | ringkasan dan grafik pemasukan harian dan bulanan, ekspor CSV | admin |
 
 ## 8. Keamanan
@@ -118,7 +135,9 @@ Data pelanggan berisi alamat, nomor WA, dan data anak.
 
 - Hak akses ditegakkan di database dengan Row Level Security, bukan hanya disembunyikan di tampilan.
 - Bidan mengubah status dan pembayaran lewat fungsi database khusus, sehingga tidak bisa mengubah harga atau jadwal.
+- Halaman publik hanya memakai dua fungsi database yang mengembalikan nama, kategori, dan durasi layanan serta jam kosong. Tabelnya tetap tertutup tanpa login.
 - Pendaftaran mandiri dimatikan. Akun hanya dibuat admin.
+- Password baru mengakhiri semua sesi akun itu. Admin tidak bisa mengubah akun admin lain.
 - Admin pertama dibuat manual di dashboard Supabase.
 - Kunci rahasia Supabase hanya ada di Edge Function, tidak pernah di web.
 

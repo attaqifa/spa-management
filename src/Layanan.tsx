@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { AturJeda } from './AturJeda'
 import { useData } from './data'
 import { Gagal } from './Gagal'
 import { Jejak } from './Jejak'
@@ -81,6 +82,7 @@ export function Layanan() {
           <ul className="daftar padat">{nonaktif.map(baris)}</ul>
         </details>
       )}
+      {data && data.length > 0 && <AturJeda />}
     </>
   )
 }

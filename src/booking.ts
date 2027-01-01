@@ -1,4 +1,4 @@
-import { hariIni, jamSekarang, keJam, keMenit, type DataUmur } from './util'
+import { hariIni, jamSekarang, keJam, keMenit, tulisLama, type DataUmur } from './util'
 
 export type Item = {
   id: string
@@ -35,6 +35,19 @@ export const PILIH_BOOKING = '*, pelanggan(nama_ortu, no_wa), pengguna(nama), bo
 export const lamaMenit = (b: { booking_item: { durasi_menit: number }[] }) =>
   b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
 
+/** Nama layanan dikumpulkan per anak, supaya nama anak tidak berulang. */
+export function layananPerAnak(item: Item[]): [string, string[]][] {
+  const hasil = new Map<string, [string, string[]]>()
+  for (const i of item) {
+    if (!hasil.has(i.anak_id)) hasil.set(i.anak_id, [i.anak?.nama ?? '-', []])
+    hasil.get(i.anak_id)![1].push(i.nama_layanan)
+  }
+  return [...hasil.values()]
+}
+
+/** "3 layanan, 1 jam 30 menit" */
+export const tulisJumlah = (b: { booking_item: { durasi_menit: number }[] }) => `${b.booking_item.length} layanan, ${tulisLama(lamaMenit(b))}`
+
 /** "09:00–10:30" */
 export const rentang = (jam: string, menit: number) => `${jam.slice(0, 5)}–${keJam(keMenit(jam) + menit)}`
 
@@ -56,7 +69,7 @@ export const perluDiingatkan = (b: Booking) => b.status === 'dipesan' && `${b.ta
 export function tautanWa(b: Booking) {
   const nomor = `https://wa.me/${b.pelanggan!.no_wa}`
   if (!perluDiingatkan(b)) return nomor
-  const layanan = b.booking_item.map((i) => `${i.nama_layanan} untuk ${i.anak?.nama}`).join(', ')
+  const layanan = layananPerAnak(b.booking_item).map(([anak, nama]) => `${new Intl.ListFormat('id-ID').format(nama)} untuk ${anak}`).join(', ')
   const tempat = b.lokasi === 'homecare' ? `Bidan kami akan datang ke ${b.alamat_kunjungan}.` : 'Kami tunggu di outlet Bee Babyspa.'
   const pesan = `Halo ${b.pelanggan!.nama_ortu}, kami dari Bee Babyspa ingin mengingatkan jadwal ${layanan} pada ${tulisTanggal(b.tanggal)} pukul ${b.jam_mulai.slice(0, 5)}. ${tempat} Terima kasih.`
   return `${nomor}?text=${encodeURIComponent(pesan)}`

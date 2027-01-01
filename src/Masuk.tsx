@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import logo from './aset/logo.svg'
-import { supabase } from './supabase'
+import { aturSimpanLogin, supabase } from './supabase'
 
 export function Masuk() {
   const [email, setEmail] = useState('')
   const [sandi, setSandi] = useState('')
   const [lihat, setLihat] = useState(false)
+  const [simpan, setSimpan] = useState(true)
   const [pesan, setPesan] = useState('')
   const [proses, setProses] = useState(false)
 
@@ -13,6 +14,7 @@ export function Masuk() {
     e.preventDefault()
     setProses(true)
     setPesan('')
+    aturSimpanLogin(simpan)
     const { error } = await supabase.auth.signInWithPassword({ email, password: sandi })
     if (error) {
       setPesan(
@@ -42,6 +44,11 @@ export function Masuk() {
           <input type="checkbox" checked={lihat} onChange={(e) => setLihat(e.target.checked)} />
           Tampilkan password
         </label>
+        <label className="centang">
+          <input type="checkbox" checked={simpan} onChange={(e) => setSimpan(e.target.checked)} />
+          Simpan login di perangkat ini
+        </label>
+        {!simpan && <p className="catatan">Anda perlu masuk lagi setelah tab ini ditutup.</p>}
         {pesan && <p className="galat" role="alert">{pesan}</p>}
         <button type="submit" disabled={proses}>{proses ? 'Memproses…' : 'Masuk'}</button>
       </form>

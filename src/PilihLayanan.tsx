@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Silang } from './Ikon'
 import { Pilih } from './Pilih'
-import { perKategori, rupiah } from './util'
+import { perKategori, rupiah, tulisLama } from './util'
 
 export type BarisItem = { kunci: string; id?: string; anak_id: string; layanan_id: string }
 type Layanan = { id: string; nama: string; kategori: string; harga: number; durasi_menit: number; aktif: boolean }
@@ -76,7 +76,7 @@ export function PilihLayanan({ anak, layanan, item, onUbah, semula, rincian }: P
       )}
       {item.length > 0 && (
         <div className="dipilih">
-          <strong>{item.length} layanan dipilih</strong>
+          <strong>{item.length} layanan, total {tulisLama(item.reduce((n, i) => n + (rincian(i)?.durasi_menit ?? 0), 0))}</strong>
           <ul>
             {item.map((i) => {
               const nama = layanan.find((l) => l.id === i.layanan_id)?.nama

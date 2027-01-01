@@ -1,20 +1,22 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
+import { FormAkun } from './Akun'
 import { useData } from './data'
 import { Gagal } from './Gagal'
 import { Memuat } from './Memuat'
-import { Tambah } from './Ikon'
+import { Pensil, Tambah } from './Ikon'
 import { kabarkan } from './Kabar'
 import { supabase } from './supabase'
 
-type Baris = { id: string; nama: string; peran: 'admin' | 'bidan'; bisa_ditugaskan: boolean; aktif: boolean }
+type Baris = { id: string; nama: string; aktif: boolean }
 
 export function Bidan() {
   const { data, galat, memuat, muatUlang } = useData<Baris[]>(
-    () => supabase.from('pengguna').select('*').order('peran').order('nama'),
+    () => supabase.from('pengguna').select('id, nama, aktif').eq('peran', 'bidan').order('nama'),
     'pengguna',
   )
   const [tambah, setTambah] = useState(false)
+  const [diubah, setDiubah] = useState<string | null>(null)
   const [pesan, setPesan] = useState('')
   const [proses, setProses] = useState(false)
   // Sakelar langsung mengikuti ketukan, lalu mengikuti data lagi setelah tersimpan atau gagal.
@@ -22,12 +24,12 @@ export function Bidan() {
   const sibuk = proses || memuat
   const nyala = (id: string, semula: boolean) => (sibuk && tujuan?.id === id ? tujuan.nyala : semula)
 
-  async function ubah(id: string, isi: Partial<Baris>, nilai: boolean) {
+  async function ubah(id: string, aktif: boolean) {
     // Tidak memakai `disabled`, supaya fokus keyboard tidak lepas dari sakelar.
     if (sibuk) return
-    setTujuan({ id, nyala: nilai })
+    setTujuan({ id, nyala: aktif })
     setProses(true)
-    const { error } = await supabase.from('pengguna').update(isi).eq('id', id)
+    const { error } = await supabase.from('pengguna').update({ aktif }).eq('id', id)
     setProses(false)
     setPesan(error ? 'Gagal menyimpan. Periksa koneksi lalu coba lagi.' : '')
     if (error) setTujuan(null)
@@ -56,27 +58,30 @@ export function Bidan() {
           onBatal={() => setTambah(false)}
         />
       )}
-      {data && !tambah && !data.some((p) => p.peran === 'bidan') && (
+      {data && !tambah && data.length === 0 && (
         <p className="catatan">Belum ada akun bidan. Dengan akunnya, bidan bisa melihat dan menandai kunjungannya sendiri.</p>
       )}
       <ul className="daftar">
         {data?.map((p) => (
           <li key={p.id} className={p.aktif ? 'kartu' : 'kartu nonaktif'}>
             <strong>{p.nama}</strong>
-            <span>
-              {p.peran === 'admin' ? 'Admin' : 'Bidan'}
-              {p.aktif ? '' : ', nonaktif'}
-            </span>
-            {p.peran === 'admin' ? (
-              <label className="saklar">
-                <input type="checkbox" role="switch" aria-busy={sibuk} checked={nyala(p.id, p.bisa_ditugaskan)} onChange={(e) => ubah(p.id, { bisa_ditugaskan: e.target.checked }, e.target.checked)} />
-                Bisa ditugaskan sebagai bidan
-              </label>
-            ) : (
-              <label className="saklar">
-                <input type="checkbox" role="switch" aria-busy={sibuk} checked={nyala(p.id, p.aktif)} onChange={(e) => ubah(p.id, { aktif: e.target.checked }, e.target.checked)} />
-                Bisa masuk dan ditugaskan
-              </label>
+            {!p.aktif && <span>Nonaktif</span>}
+            <label className="saklar">
+              <input type="checkbox" role="switch" aria-busy={sibuk} checked={nyala(p.id, p.aktif)} onChange={(e) => ubah(p.id, e.target.checked)} />
+              Bisa masuk dan ditugaskan
+            </label>
+            {diubah !== p.id && (
+              <button className="tautan" aria-label={`Ubah akun ${p.nama}`} onClick={() => setDiubah(p.id)}><Pensil />Ubah akun</button>
+            )}
+            {diubah === p.id && (
+              <FormAkun
+                id={p.id}
+                onSelesai={() => {
+                  setDiubah(null)
+                  muatUlang()
+                }}
+                onBatal={() => setDiubah(null)}
+              />
             )}
           </li>
         ))}

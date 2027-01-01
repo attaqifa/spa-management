@@ -14,7 +14,7 @@ npm install
 npx supabase start
 ```
 
-Salin `.env.example` menjadi `.env.local`, lalu isi publishable key dari `npx supabase status`.
+Salin `.env.example` menjadi `.env.local`, lalu isi publishable key dari `npx supabase status` dan nomor WhatsApp admin.
 
 ```powershell
 npm run akun:lokal

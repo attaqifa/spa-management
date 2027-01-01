@@ -1,6 +1,7 @@
 import { useEffect, type ComponentType, type ReactNode } from 'react'
-import { NavLink, Navigate, Route, Routes, ScrollRestoration, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, ScrollRestoration, useLocation } from 'react-router-dom'
 import kaki from './aset/kaki.svg'
+import { Akun } from './Akun'
 import { useAuth, type Pengguna } from './auth'
 import { BelumBeres } from './BelumBeres'
 import { Bidan } from './Bidan'
@@ -8,7 +9,7 @@ import { FormBooking } from './FormBooking'
 import { Gagal } from './Gagal'
 import { Jadwal } from './Jadwal'
 import { RincianBooking } from './RincianBooking'
-import { Batang, Botol, Kalender, Lencana, Orang } from './Ikon'
+import { Batang, Botol, Kalender, Lencana, Orang, Pensil } from './Ikon'
 import { Jejak } from './Jejak'
 import { Kabar, kabarkan } from './Kabar'
 import { Layanan } from './Layanan'
@@ -34,6 +35,7 @@ async function keluar() {
 function judulHalaman(pathname: string) {
   if (pathname === '/booking/baru') return 'Booking baru'
   if (pathname.startsWith('/booking/')) return pathname.endsWith('/ubah') ? 'Ubah booking' : 'Rincian booking'
+  if (pathname === '/akun') return 'Pengaturan akun'
   if (pathname === '/belum-beres') return 'Belum beres'
   return halaman.find((h) => h.path !== '/' && pathname.startsWith(h.path))?.judul ?? 'Jadwal'
 }
@@ -67,6 +69,7 @@ function Rangka({ pengguna }: { pengguna: Pengguna }) {
             <br />
             Masuk sebagai {pengguna.peran}
           </p>
+          <Link className="tombol-kedua" to="/akun" onClick={() => document.getElementById('akun')?.hidePopover()}><Pensil />Pengaturan akun</Link>
           <button className="kedua" onClick={keluar}>Keluar</button>
         </div>
       </header>
@@ -75,6 +78,7 @@ function Rangka({ pengguna }: { pengguna: Pengguna }) {
           {boleh.map((h) => (
             <Route key={h.path} path={h.path === '/' ? '/' : `${h.path}/*`} element={h.isi} />
           ))}
+          <Route path="/akun" element={<Akun />} />
           <Route path="/belum-beres" element={<BelumBeres />} />
           <Route path="/booking/:id" element={<RincianBooking />} />
           {pengguna.peran === 'admin' && (

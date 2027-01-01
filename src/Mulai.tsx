@@ -38,7 +38,7 @@ export function Mulai() {
 
   const langkah = [
     { ke: '/layanan', judul: 'Isi layanan', isi: 'Nama, harga, dan durasi yang dipakai di setiap booking.', beres: data.layanan },
-    { ke: '/bidan', judul: 'Siapkan bidan', isi: 'Buat akunnya, atau tugaskan diri Anda sendiri.', beres: data.bidan },
+    { ke: '/bidan', judul: 'Siapkan bidan', isi: 'Buat akun untuk bidan yang akan ditugaskan.', beres: data.bidan },
     { ke: '/booking/baru', judul: 'Buat booking pertama', isi: 'Data pelanggan dan anak bisa diisi sambil jalan.', beres: false },
   ]
   return (

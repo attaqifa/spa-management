@@ -7,6 +7,7 @@ import { lamaMenit, PILIH_BOOKING, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
 import { Jejak } from './Jejak'
+import { useJeda } from './jeda'
 import { Kosong } from './Kosong'
 import { Mulai } from './Mulai'
 import { PanahKanan, PanahKiri, Seru, Tambah } from './Ikon'
@@ -32,7 +33,9 @@ export function Jadwal() {
     `jadwal|${tanggal}`,
     true,
   )
+  const jeda = useJeda()
   const bentrok = cariBentrok(daftar ?? [])
+  const denganJeda = cariBentrok(daftar ?? [], jeda.data ?? undefined)
 
   const jumlah = useData<{ tanggal: string }[]>(
     () => supabase.from('booking').select('tanggal').gte('tanggal', minggu[0]).lte('tanggal', minggu[6]).neq('status', 'batal'),
@@ -83,6 +86,7 @@ export function Jadwal() {
       }}
       penanda={penanda(b)}
       bentrok={bentrok.get(b.id)}
+      mepet={denganJeda.get(b.id)?.filter((j) => !bentrok.get(b.id)?.includes(j))}
     />
   )
 

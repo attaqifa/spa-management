@@ -14,7 +14,7 @@ type Keadaan =
   | { status: 'keluar' }
   | { status: 'ditolak'; pesan: string }
   | { status: 'gagal'; ulangi: () => void }
-  | { status: 'masuk'; pengguna: Pengguna }
+  | { status: 'masuk'; pengguna: Pengguna; gantiNama: (nama: string) => void }
 
 const Konteks = createContext<Keadaan>({ status: 'memuat' })
 
@@ -56,7 +56,14 @@ export function PenyediaAuth({ children }: { children: ReactNode }) {
           return
         }
         if (!data || !data.aktif) setKeadaan({ status: 'ditolak', pesan: 'Akun ini tidak aktif.' })
-        else setKeadaan({ status: 'masuk', pengguna: data })
+        else {
+          // Tanpa memuat ulang akun, supaya halaman yang terbuka tidak hilang.
+          const gantiNama = (nama: string) => {
+            lupakanData()
+            setKeadaan({ status: 'masuk', pengguna: { ...data, nama }, gantiNama })
+          }
+          setKeadaan({ status: 'masuk', pengguna: data, gantiNama })
+        }
       })
     return () => {
       batal = true

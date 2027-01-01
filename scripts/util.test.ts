@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bagianHari, buatCsv, cariBentrok, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamSekarang, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
+import { bagianHari, buatCsv, cariBentrok, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamRingkas, jamSekarang, jedaAntara, keJam, normalkanWa, seminggu, perKategori, rentangBulan, rupiahRingkas, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
 
 const booking = (isi: Partial<BookingRekap>): BookingRekap => ({
   tanggal: '2027-01-10', status: 'selesai', status_bayar: 'lunas', metode_bayar: 'tunai',
@@ -52,7 +52,7 @@ test('jadwal bentrok hanya jika waktunya beririsan', () => {
 
 test('bentrok dalam satu hari hanya untuk bidan yang sama dan bukan batal', () => {
   const b = (id: string, bidan_id: string, jam_mulai: string, status: 'dipesan' | 'selesai' | 'batal' = 'dipesan') => ({
-    id, bidan_id, jam_mulai, status, booking_item: [{ durasi_menit: 30 }, { durasi_menit: 30 }],
+    id, bidan_id, jam_mulai, status, lokasi: 'outlet' as const, booking_item: [{ durasi_menit: 30 }, { durasi_menit: 30 }],
   })
   const hasil = cariBentrok([
     b('a', 'x', '09:00:00'),
@@ -142,4 +142,30 @@ test('tanggal dan id dari alamat halaman diperiksa', () => {
   for (const salah of [null, '', 'abc', '2027-02-30', '2027-13-01', '2027-1-1']) assert.equal(tanggalAtauHariIni(salah), hariIni())
   assert.equal(idSah('7d37de47-3eaa-4566-891f-85c920b2fcea'), true)
   for (const salah of [null, undefined, '', 'abc', '7d37de47']) assert.equal(idSah(salah), false)
+})
+
+test('kalender jam ringkas', () => {
+  const bulat = jamRingkas(() => true)
+  assert.deepEqual([bulat.length, bulat[0], bulat.at(-1)], [12, '08:00', '19:00'])
+  assert.deepEqual(jamRingkas(() => false), bulat)
+  // 10.00 penuh tetapi 10.30 kosong, jadi keduanya tampil.
+  assert.deepEqual(jamRingkas((j) => j !== '10:00').slice(1, 5), ['09:00', '10:00', '10:30', '11:00'])
+})
+
+test('jeda persiapan dan perjalanan', () => {
+  const jeda = { persiapan_menit: 15, perjalanan_menit: 30 }
+  assert.equal(jedaAntara(jeda, 'outlet', 'outlet'), 15)
+  assert.deepEqual([jedaAntara(jeda, 'homecare', 'outlet'), jedaAntara(jeda, 'outlet', 'homecare'), jedaAntara(jeda, 'homecare', 'homecare')], [45, 45, 45])
+  // 09.00-10.00 lalu 10.00: bentrok. Jarak tepat 15 menit: cukup. Berlaku juga untuk urutan sebaliknya.
+  assert.equal(tumpangTindih('09:00', 60, '10:00', 60, 15), true)
+  assert.equal(tumpangTindih('09:00', 60, '10:15', 60, 15), false)
+  assert.equal(tumpangTindih('10:14', 60, '09:00', 60, 15), true)
+
+  const b = (id: string, jam_mulai: string, lokasi: 'outlet' | 'homecare') => ({
+    id, bidan_id: 'x', jam_mulai, lokasi, status: 'dipesan' as const, booking_item: [{ durasi_menit: 60 }],
+  })
+  const hari = [b('a', '09:00', 'outlet'), b('b', '10:15', 'outlet'), b('c', '11:45', 'homecare')]
+  assert.equal(cariBentrok(hari).size, 0)
+  // a ke b cukup 15 menit, b ke c hanya 30 dari 45 menit.
+  assert.deepEqual([...cariBentrok(hari, jeda)], [['b', ['11:45']], ['c', ['10:15']]])
 })

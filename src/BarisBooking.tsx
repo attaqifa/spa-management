@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AksiCepat } from './AksiCepat'
-import { lamaMenit, type Booking } from './booking'
+import { lamaMenit, layananPerAnak, tulisJumlah, type Booking } from './booking'
 import { Rumah, Seru, Toko } from './Ikon'
 import { Status } from './Status'
 import { hariIni, keJam, keMenit } from './util'
@@ -14,10 +14,12 @@ type Prop = {
   onBerubah: () => void
   penanda?: string | null
   bentrok?: string[]
+  /** Tidak bentrok, tetapi jedanya kurang. */
+  mepet?: string[]
 }
 
 /** Satu booking di daftar: isi singkat, dan langkah berikutnya jika belum beres. */
-export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, penanda, bentrok }: Prop) {
+export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, penanda, bentrok, mepet }: Prop) {
   const akhir = keMenit(b.jam_mulai) + lamaMenit(b)
   const beres = b.status === 'batal' || (b.status === 'selesai' && b.status_bayar === 'lunas')
   const terlewat = b.status === 'dipesan' && (b.tanggal < hariIni() || (b.tanggal === hariIni() && akhir <= sekarang))
@@ -35,11 +37,13 @@ export function BarisBooking({ booking: b, admin, sekarang, memuat, onBerubah, p
             <Status booking={b} kini={penanda ?? (terlewat ? 'Belum ditandai selesai' : null)}>
               {/* Hanya selama masih bisa dihindari. */}
               {bentrok && !beres && !terlewat && <span className="cap bentrok"><Seru />Bentrok dengan {bentrok.join(', ')}</span>}
+              {mepet && mepet.length > 0 && !beres && !terlewat && <span className="cap bentrok"><Seru />Jeda kurang dengan {mepet.join(', ')}</span>}
             </Status>
           </span>
           {!beres && (
             <>
-              <span>{b.booking_item.map((i) => `${i.anak?.nama}: ${i.nama_layanan}`).join(', ')}</span>
+              {layananPerAnak(b.booking_item).map(([anak, nama], i) => <span key={i}>{anak}: {nama.join(', ')}</span>)}
+              {b.booking_item.length > 1 && <span><strong>{tulisJumlah(b)}</strong></span>}
               <span className={b.lokasi === 'homecare' ? 'tempat homecare' : 'tempat'}>
                 {b.lokasi === 'homecare' ? <Rumah /> : <Toko />}
                 {b.lokasi === 'homecare' ? 'Homecare' : 'Outlet'}
