@@ -60,7 +60,7 @@ export function AksiBooking({ booking: b, admin, memuat, onBerubah }: Prop) {
   const pembayaran = (
     <div className="kartu">
       <Pilih
-        label={`Terima pembayaran ${total}`}
+        label={`Bayar ${total} lewat apa?`}
         opsi={[{ nilai: 'tunai', judul: 'Tunai' }, { nilai: 'qris', judul: 'QRIS' }, { nilai: 'transfer', judul: 'Transfer' }]}
         nilai={metode}
         onUbah={setMetode}
@@ -124,18 +124,18 @@ export function AksiBooking({ booking: b, admin, memuat, onBerubah }: Prop) {
 
       {!yakin && b.status === 'dipesan' && (
         <>
-          <button disabled={sibuk} onClick={() => jalankan('selesai', status('selesai'), 'Kunjungan ditandai selesai.')}>
+          {/* Bayar paling menonjol selama uangnya belum diterima. */}
+          {!lunas && (bayarDulu ? pembayaran : (
+            <button className="tagih" disabled={sibuk} onClick={() => setBayarDulu(true)}><Uang />Bayar {total}</button>
+          ))}
+          <button className={lunas ? undefined : 'kedua'} disabled={sibuk} onClick={() => jalankan('selesai', status('selesai'), 'Kunjungan ditandai selesai.')}>
             <Centang />
             {label('selesai', 'Tandai selesai')}
           </button>
           {!admin && <p className="catatan">Setelah ditandai selesai, hanya admin yang bisa mengembalikan.</p>}
-          {!lunas && bayarDulu && pembayaran}
           <div className="tombol">
-            {!lunas && (
-              <button className="tautan" disabled={sibuk} aria-expanded={bayarDulu} onClick={() => setBayarDulu(!bayarDulu)}>
-                <Uang />
-                {bayarDulu ? 'Tutup pembayaran' : 'Bayar sekarang'}
-              </button>
+            {!lunas && bayarDulu && (
+              <button className="tautan" disabled={sibuk} onClick={() => setBayarDulu(false)}>Tutup pembayaran</button>
             )}
             <button className="tautan bahaya" disabled={sibuk} onClick={() => setYakin('batal')}><Silang />Batalkan booking</button>
           </div>

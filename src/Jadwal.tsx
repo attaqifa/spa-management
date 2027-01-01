@@ -28,7 +28,7 @@ export function Jadwal() {
   const keTanggal = (t: string) => setParam({ tanggal: t }, { replace: true, preventScrollReset: true })
 
   // RLS sudah membatasi bidan ke booking miliknya.
-  const { data: daftar, galat, memuat, muatUlang } = useData<Booking[]>(
+  const { data: daftar, galat, muatUlang } = useData<Booking[]>(
     () => supabase.from('booking').select(PILIH_BOOKING).eq('tanggal', tanggal).order('jam_mulai'),
     `jadwal|${tanggal}`,
     true,
@@ -79,11 +79,6 @@ export function Jadwal() {
       booking={b}
       admin={admin}
       sekarang={sekarang}
-      memuat={memuat}
-      onBerubah={() => {
-        muatUlang()
-        muatBelumBeres()
-      }}
       penanda={penanda(b)}
       bentrok={bentrok.get(b.id)}
       mepet={mepet?.get(b.id)}
