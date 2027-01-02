@@ -192,12 +192,15 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
   )
   const [item, setItem] = useState(itemAwal)
   const [semuaJam, setSemuaJam] = useState(false)
-  const [pesan, setPesan] = useState('')
+  const [gagal, setGagal] = useState({ teks: '', isian: '' })
   const [proses, setProses] = useState(false)
 
   // Isian dibandingkan dengan saat form dibuka, supaya perubahan tidak hilang tanpa ditanya.
   const isian = JSON.stringify([tanggal, jam, bidanId, lokasi, alamat, transport, potongan, catatan, item.map((i) => [i.anak_id, i.layanan_id])])
   const [isianAwal] = useState(isian)
+  // Pesannya hilang begitu isiannya diperbaiki.
+  const pesan = gagal.isian === isian ? gagal.teks : ''
+  const setPesan = (teks: string) => setGagal({ teks, isian })
   const tersimpan = useRef(false)
   const berubah = isian !== isianAwal
   const halangan = useBlocker(() => berubah && !tersimpan.current)
@@ -241,7 +244,13 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
     !jamKosong(j) && (bidanId ? [bidanId] : pilihan.bidan.map((b) => b.id)).some((id) => !bentrokPada(j, id).some((b) => bertabrakan(j, b)))
   const bentrok = jam && durasi && bidanId && awal?.status !== 'batal' ? bentrokPada(jam, bidanId) : []
 
-  const adaTabrakan = bentrok.some((b) => bertabrakan(jam, b))
+  const tabrakan = bentrok.filter((b) => bertabrakan(jam, b))
+  const adaTabrakan = tabrakan.length > 0
+  // Database hanya menolak jadwal yang berubah. Booking lama yang terlanjur bentrok tetap bisa diubah catatannya.
+  const jadwalTetap =
+    awal !== null && tanggal === awal.tanggal && jam === awal.jam_mulai.slice(0, 5) && bidanId === awal.bidan_id &&
+    item.every((i) => awal.booking_item.some((a) => a.id === i.id && a.layanan_id === i.layanan_id))
+  const ditolak = adaTabrakan && !jadwalTetap
   // Jam yang sudah lewat hari ini tidak disarankan.
   const jamSaran = bentrok.length > 0 ? saranJam(JAM, jam, (j) => jamKosong(j) && (tanggal !== hariIni() || j > jamSekarang())) : []
   const bidanSaran = bentrok.length > 0 ? pilihan.bidan.filter((b) => bentrokPada(jam, b.id).length === 0) : []
@@ -254,6 +263,10 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
     }
     if (Number(potongan) > hargaLayanan) {
       setPesan('Potongan melebihi harga layanan.')
+      return
+    }
+    if (ditolak) {
+      setPesan('Jadwal bentrok. Ganti jam atau bidan.')
       return
     }
     setProses(true)
@@ -275,8 +288,11 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
     })
     setProses(false)
     // P0001 = pesan dari fungsi database, sudah dalam bahasa Indonesia.
-    if (error) setPesan(error.code === 'P0001' ? error.message : 'Gagal menyimpan. Periksa isian dan koneksi, lalu coba lagi.')
-    else {
+    if (error) {
+      setPesan(error.code === 'P0001' ? error.message : 'Gagal menyimpan. Periksa isian dan koneksi, lalu coba lagi.')
+      // Bisa jadi jadwalnya baru saja diisi orang lain.
+      sehari.muatUlang()
+    } else {
       kabarkan(awal ? 'Perubahan tersimpan.' : 'Booking tersimpan.')
       tersimpan.current = true
       // Setelah mengubah, kembali ke rinciannya tanpa menumpuk riwayat.
@@ -287,16 +303,6 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
 
   // Jam terpilih selalu tampil, juga yang tidak bulat.
   const pilihanJam = [...new Set([...(semuaJam ? JAM : jamRingkas(jamKosong)), ...(jam ? [jam] : [])])].sort()
-  const persiapan = pilihan.jeda.persiapan_menit
-  const saranJeda = (b: Booking) => {
-    const jalan = jedaKe(b) - persiapan
-    const alasan = !jalan
-      ? ' untuk persiapan'
-      : !persiapan
-        ? ' untuk perjalanan homecare'
-        : `: persiapan ${tulisLama(persiapan)} dan perjalanan homecare ${tulisLama(jalan)}`
-    return `Saran ${tulisLama(jedaKe(b))}${alasan}.`
-  }
   // Hanya tanda yang sedang terlihat yang dijelaskan. Deretan per 15 menit memakai coretan dan warna, bukan tulisan.
   const adaMepet = pilihanJam.some(jamMepet)
   const adaPenuh = pilihanJam.some((j) => !jamKosong(j) && !jamMepet(j))
@@ -307,9 +313,8 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
       : !adaPenuh && !adaMepet
         ? `${bidanId ? 'Bidan yang dipilih' : 'Bidan'} masih kosong di semua jam ini.`
         : [
-            adaPenuh && `${semuaJam ? 'Dicoret' : 'Penuh'}: ${bidanId ? 'bidan yang dipilih sudah ada booking' : 'semua bidan sudah ada booking'}.`,
-            adaMepet && `${semuaJam ? 'Kuning' : 'Mepet'}: kosong, tetapi jedanya kurang dari saran.`,
-            'Semua jam tetap bisa dipilih.',
+            adaPenuh && `${semuaJam ? 'Dicoret' : 'Penuh'}: ${bidanId ? 'bidan' : 'semua bidan'} sudah ada booking.`,
+            adaMepet && `${semuaJam ? 'Kuning' : 'Mepet'}: jedanya pendek, tetap bisa dipilih.`,
           ].filter(Boolean).join(' ')
 
   // Jam setelah jam mulai yang ikut terpakai, supaya lamanya terlihat di deretan jam.
@@ -325,7 +330,9 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
           ? 'Pilih jam'
           : !bidanId
             ? 'Pilih bidan'
-            : null
+            : ditolak
+              ? 'Jadwal bentrok'
+              : null
 
   return (
     <form className="form-booking" onSubmit={simpan}>
@@ -394,16 +401,16 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
         <div className={adaTabrakan ? 'peringatan' : 'peringatan saran'} role="status">
           <strong className="berikon">
             {adaTabrakan ? <Seru /> : <Jam />}
-            {adaTabrakan ? 'Jadwal bentrok' : `Sebaiknya beri jeda ${tulisLama(Math.max(...bentrok.map(jedaKe)))}`}
+            {adaTabrakan ? 'Jadwal bentrok' : 'Jadwal mepet'}
           </strong>
-          {bentrok.map((b) => {
+          {(adaTabrakan ? tabrakan : bentrok).map((b) => {
             const jarak = jarakMenit(jam, durasi, b.jam_mulai, lamaMenit(b))
-            const siapa = `${b.pelanggan?.nama_ortu}, ${rentang(b.jam_mulai, lamaMenit(b))} (${b.lokasi})`
+            const siapa = `${b.pelanggan?.nama_ortu} (${rentang(b.jam_mulai, lamaMenit(b))})`
             return (
               <p key={b.id}>
                 {jarak < 0
-                  ? `Bertabrakan dengan ${siapa}.`
-                  : `${jarak === 0 ? 'Tidak ada jeda' : `Jedanya hanya ${tulisLama(jarak)}`} dengan ${siapa}. ${saranJeda(b)}`}
+                  ? `Bidan sudah ada booking ${siapa}.`
+                  : `${jarak === 0 ? 'Tanpa jeda' : `Hanya ${tulisLama(jarak)}`} dari ${siapa}, saran ${tulisLama(jedaKe(b))}.`}
               </p>
             )
           })}
@@ -416,10 +423,7 @@ function Formulir({ awal, pelangganId, tanggalAwal, onGantiPelanggan, pilihan, o
                 <button key={b.id} type="button" className="kedua" onClick={() => { setBidanId(b.id); kabarkan(`Bidan diganti ke ${b.nama}.`) }}>Ganti ke {b.nama}</button>
               ))}
             </div>
-          ) : (
-            <p>Tidak ada jam atau bidan lain yang cukup di tanggal ini. Coba tanggal lain.</p>
-          )}
-          <p>{adaTabrakan ? 'Booking tetap bisa disimpan, tetapi bidan punya dua kunjungan di jam yang sama.' : 'Ini hanya saran. Booking tetap bisa disimpan di jam ini.'}</p>
+          ) : ditolak && <p>Tidak ada jam atau bidan lain yang kosong. Coba tanggal lain.</p>}
         </div>
       )}
       </section>

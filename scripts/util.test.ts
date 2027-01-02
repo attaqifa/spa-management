@@ -167,26 +167,30 @@ test('jeda persiapan dan perjalanan', () => {
   const hari = [b('a', '09:00', 'outlet'), b('b', '10:15', 'outlet'), b('c', '11:45', 'homecare')]
   assert.equal(cariBentrok(hari).size, 0)
   // a ke b cukup 15 menit, b ke c hanya 30 dari 45 menit.
-  assert.deepEqual([...cariMepet(hari, jeda)], [['c', { jam: '10:15', jarak: 30, saran: 45 }]], 'hanya yang belakangan')
+  assert.deepEqual([...cariMepet(hari, jeda)], [['c', 30]], 'hanya yang belakangan')
   // Yang bertabrakan hanya masuk cariBentrok, tidak ikut disebut mepet.
   const tabrakan = [b('a', '09:00', 'outlet'), b('b', '09:30', 'outlet')]
   assert.equal(cariMepet(tabrakan, jeda).size, 0)
   assert.deepEqual([...cariBentrok(tabrakan)], [['a', ['09:30']], ['b', ['09:00']]])
   // Tanpa jeda sama sekali tetap mepet, bukan bentrok.
-  assert.equal(cariMepet([b('a', '09:00', 'outlet'), b('b', '10:00', 'outlet')], jeda).get('b')!.jarak, 0)
+  assert.equal(cariMepet([b('a', '09:00', 'outlet'), b('b', '10:00', 'outlet')], jeda).get('b'), 0)
   // Tiga berurutan: satu tanda per booking, dengan yang terdekat sebelumnya.
   const rapat = [b('a', '09:00', 'outlet'), b('b', '10:00', 'outlet'), b('c', '11:00', 'homecare')]
-  assert.deepEqual([...cariMepet(rapat, jeda)].map(([id, m]) => [id, m.jam]), [['b', '09:00'], ['c', '10:00']])
+  assert.deepEqual([...cariMepet(rapat, jeda)], [['b', 0], ['c', 0]])
 })
 
 test('langkah kunjungan mengikuti jam', () => {
-  const pada = (sekarang: number, perjalanan?: number) => langkahKini(600, 60, sekarang, perjalanan)
-  assert.deepEqual(pada(540), { jenis: 'menunggu', sisa: 60, segera: false, berangkat: false })
-  assert.deepEqual(pada(570, 30), { jenis: 'menunggu', sisa: 30, segera: false, berangkat: true })
-  assert.deepEqual(pada(569, 30), { jenis: 'menunggu', sisa: 31, segera: false, berangkat: false })
-  assert.deepEqual(pada(585), { jenis: 'menunggu', sisa: 15, segera: true, berangkat: false })
-  assert.deepEqual(pada(600), { jenis: 'berlangsung', sisa: 60, bagian: 0 })
-  assert.deepEqual(pada(645), { jenis: 'berlangsung', sisa: 15, bagian: 0.75 })
+  const pada = (sekarang: number, perjalanan?: number, sebelumnya?: number) => langkahKini(600, 60, sekarang, perjalanan, sebelumnya)
+  assert.deepEqual(pada(540), { jenis: 'menunggu', sisa: 60, segera: false, berangkat: false, tunggu: null })
+  assert.deepEqual(pada(570, 30), { jenis: 'menunggu', sisa: 30, segera: false, berangkat: true, tunggu: null })
+  // Masih di kunjungan sebelumnya sampai 09:45.
+  assert.deepEqual(pada(570, 30, 585), { jenis: 'menunggu', sisa: 30, segera: false, berangkat: true, tunggu: '09:45' })
+  assert.deepEqual(pada(585, 30, 585), { jenis: 'menunggu', sisa: 15, segera: true, berangkat: true, tunggu: null })
+  assert.deepEqual(pada(560, 30, 585), { jenis: 'menunggu', sisa: 40, segera: false, berangkat: false, tunggu: null })
+  assert.deepEqual(pada(569, 30), { jenis: 'menunggu', sisa: 31, segera: false, berangkat: false, tunggu: null })
+  assert.deepEqual(pada(585), { jenis: 'menunggu', sisa: 15, segera: true, berangkat: false, tunggu: null })
+  assert.deepEqual(pada(600), { jenis: 'berlangsung', sisa: 60 })
+  assert.deepEqual(pada(645), { jenis: 'berlangsung', sisa: 15 })
   assert.equal(pada(660), null)
 })
 

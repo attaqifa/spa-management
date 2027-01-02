@@ -7,7 +7,9 @@ export const catatBayar = (id: string, p_metode: Metode) => supabase.rpc('catat_
 export const catatPengingat = (id: string) => supabase.rpc('catat_pengingat', { p_booking: id })
 export const urungkanSelesai = (id: string) => supabase.rpc('urungkan_selesai', { p_booking: id })
 
-export function pesanGalat({ code }: { code?: string }) {
+export function pesanGalat({ code, message }: { code?: string; message?: string }) {
+  // P0001 = pesan dari fungsi database, sudah dalam bahasa Indonesia.
+  if (code === 'P0001' && message) return message
   // 42501 dari fungsi database, PGRST116 dari `single`: barisnya sudah tidak cocok.
   return code === '42501' || code === 'PGRST116'
     ? 'Tidak disimpan karena booking ini sudah berubah. Periksa status terbarunya.'

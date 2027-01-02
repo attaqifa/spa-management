@@ -7,7 +7,7 @@ import { Pilih } from './Pilih'
 import { supabase } from './supabase'
 import { hariIni, jamSekarang, NAMA_METODE, rupiah, tagihan, type Metode } from './util'
 
-type Hasil = PromiseLike<{ error: { code?: string } | null }>
+type Hasil = PromiseLike<{ error: { code?: string; message?: string } | null }>
 type Aksi = 'selesai' | 'batal' | 'lunas' | 'dipesan' | 'koreksi' | 'belum'
 
 type Prop = {

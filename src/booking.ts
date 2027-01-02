@@ -42,10 +42,10 @@ export const PILIH_BOOKING = '*, pelanggan:ortu(nama_ortu, no_wa), pengguna(nama
 export const lamaMenit = (b: { booking_item: { durasi_menit: number }[] }) =>
   b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
 
-/** Berlangsung atau berapa lama lagi, hanya untuk booking hari ini yang belum selesai. */
-export const langkahBooking = (b: Booking, sekarang: number, jeda: Jeda | null) =>
+/** Berlangsung atau berapa lama lagi, hanya untuk booking hari ini yang belum selesai. `sebelumnya` dari `selesaiSebelum`. */
+export const langkahBooking = (b: Booking, sekarang: number, jeda: Jeda | null, sebelumnya: number) =>
   b.status === 'dipesan' && b.tanggal === hariIni()
-    ? langkahKini(keMenit(b.jam_mulai), lamaMenit(b), sekarang, b.lokasi === 'homecare' ? jeda?.perjalanan_menit : 0)
+    ? langkahKini(keMenit(b.jam_mulai), lamaMenit(b), sekarang, b.lokasi === 'homecare' ? jeda?.perjalanan_menit : 0, sebelumnya)
     : null
 
 /** Nama layanan dikumpulkan per anak, supaya nama anak tidak berulang. */

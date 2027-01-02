@@ -14,7 +14,7 @@ import { Mulai } from './Mulai'
 import { Matahari, PanahKanan, PanahKiri, Seru, Tambah, Terbenam, Terbit } from './Ikon'
 import { PilihTanggal } from './PilihTanggal'
 import { supabase } from './supabase'
-import { BAGIAN_HARI, bagianHari, cariBentrok, cariMepet, geserTanggal, hariIni, keMenit, seminggu, tanggalAtauHariIni } from './util'
+import { BAGIAN_HARI, bagianHari, cariBentrok, cariMepet, geserTanggal, hariIni, keMenit, selesaiSebelum, seminggu, tanggalAtauHariIni } from './util'
 
 const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 const IKON_WAKTU = { Pagi: Terbit, Siang: Matahari, Sore: Terbenam }
@@ -85,7 +85,7 @@ export function Jadwal() {
   // Hitung mundur hanya untuk kunjungan berikutnya, kecuali homecare yang bidannya sudah perlu berangkat.
   const jamBerikut = iniHariIni ? berlaku.find((b) => b.status === 'dipesan' && keMenit(b.jam_mulai) > sekarang)?.jam_mulai : undefined
   const langkah = (b: Booking) => {
-    const l = langkahBooking(b, sekarang, jeda.data)
+    const l = langkahBooking(b, sekarang, jeda.data, selesaiSebelum(daftar ?? [], b))
     return l?.jenis === 'menunggu' && b.jam_mulai !== jamBerikut && !l.berangkat ? null : l
   }
 

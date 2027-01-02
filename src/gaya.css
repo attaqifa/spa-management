@@ -299,7 +299,7 @@ button.baris { background: #fff; color: var(--teks); border: 1px solid var(--gar
 .agenda section > .waktu { display: flex; align-items: center; gap: 0.4rem; color: #44526e; background: var(--rona); }
 .waktu > .ikon { width: 1.1rem; height: 1.1rem; }
 .agenda section + section, .daftar section + section { border-top: 1px solid var(--garis); }
-.agenda li.kini { position: relative; background: var(--biru-muda); }
+.agenda li.kini { background: var(--biru-muda); }
 .agenda li > a { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.8rem 1.1rem; color: inherit; text-decoration: none; }
 .agenda li > a:focus-visible { outline-offset: -3px; }
 .jam, .isi { display: grid; align-content: start; gap: 0.1rem; }
@@ -327,21 +327,15 @@ button.baris { background: #fff; color: var(--teks); border: 1px solid var(--gar
 .cap.berangkat { background: var(--kuning); color: var(--teks); font-weight: 700; }
 .cap.berangkat .ikon { animation: lompat 0.7s ease-in-out infinite alternate; }
 
-/* Kunjungan yang berlangsung: titik berdenyar, dan garis yang memanjang sampai waktunya habis. */
+/* Kunjungan yang berlangsung: titik berdenyar. */
 .denyar, .denyar::after { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
 .denyar { position: relative; flex: none; margin: 0 0.15rem; }
 .denyar::after { content: ''; position: absolute; inset: 0; animation: denyar 1.6s ease-out infinite; }
-.laju { position: absolute; inset: auto 0 0; height: 0.25rem; overflow: hidden; background: #c9d9f7; }
-.laju::before, .laju::after { content: ''; position: absolute; inset: 0; transform-origin: left; }
-.laju::before { background: var(--biru); transform: scaleX(var(--bagian)); transition: transform 1s var(--luncur); }
-.laju::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent) 0 0 / 5rem 100% no-repeat; animation: laju 2.4s linear infinite; }
-/* Hitung mundur: lingkarannya habis selama satu jam terakhir, jarumnya berputar sekali semenit. */
-.cincin { position: relative; flex: none; width: 1rem; height: 1rem; border-radius: 50%; background: conic-gradient(rgb(255 255 255 / 0.55) calc(var(--sisa) * 1turn), rgb(255 255 255 / 0.15) 0); box-shadow: inset 0 0 0 1.5px #fff; }
-.cincin::after { content: ''; position: absolute; left: calc(50% - 0.75px); bottom: 50%; width: 1.5px; height: 0.375rem; border-radius: 1px; background: #fff; transform-origin: bottom; animation: jarum 60s var(--detik) linear infinite; }
+/* Hitung mundur: angkanya bergulir setiap menit, dan tandanya berdenyut saat jadwalnya dekat. */
+.hitungan { display: inline-block; animation: gulir 0.4s var(--luncur); }
 .cap.segera { animation: segera 1.2s ease-in-out infinite alternate; }
 @keyframes denyar { to { scale: 2.6; opacity: 0; } }
-@keyframes laju { from { translate: -5rem; } to { translate: 100%; } }
-@keyframes jarum { to { rotate: 1turn; } }
+@keyframes gulir { from { opacity: 0; translate: 0 -0.25rem; } }
 @keyframes segera { to { box-shadow: 0 0 0 0.25rem rgb(44 88 184 / 0.25); } }
 @keyframes lompat { to { translate: 0 -0.15rem; } }
 .cap.mepet { background: var(--kuning-muda); color: var(--teks); }
@@ -436,7 +430,7 @@ td small { display: block; font-size: 0.875rem; font-weight: 500; color: var(--r
 /* Rincian booking */
 .rincian > .pita { margin-bottom: 0.25rem; }
 .kunjungan { overflow: hidden; background: #fff; border: 1px solid var(--garis); border-radius: var(--sudut); }
-.kunjungan > .judul-status { position: relative; padding: 0.875rem 1.1rem; background: var(--rona); }
+.kunjungan > .judul-status { padding: 0.875rem 1.1rem; background: var(--rona); }
 .kunjungan h1, .mulai-jam { min-width: 0; }
 .mulai-jam { display: inline-block; }
 .kunjungan .cap:is(.biasa, :not([class*=' '])) { background: #fff; }
