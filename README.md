@@ -10,7 +10,7 @@ Aplikasi web untuk operasional harian Bee Baby Spa: booking, pelanggan, layanan,
 
 ## Fitur
 
-- **Jadwal dan booking:** beberapa anak dan layanan dalam satu booking, di outlet atau homecare. Ada peringatan jika jadwal bidan bentrok atau jedanya kurang.
+- **Jadwal dan booking:** beberapa anak dan layanan dalam satu booking, di outlet atau homecare. Jadwal bidan yang bentrok ditolak, dan ada peringatan jika jedanya kurang.
 - **Jam kosong:** halaman publik tanpa login di `/jam-kosong`. Customer memilih jam, lalu chat admin dengan pesan yang sudah terisi.
 - **Pembayaran:** tunai, QRIS dengan nominal otomatis, atau transfer. Uang masuk dikonfirmasi petugas, bukan otomatis.
 - **Nota:** dicetak di kertas 58 atau 80 mm, atau dikirim sebagai gambar lewat WhatsApp.

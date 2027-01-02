@@ -187,6 +187,36 @@ await ok(simpan(admin.klien, idBooking, data(milikB.pelanggan.id), [
 assert.deepEqual((await itemBooking()).map((i) => i.harga), [100000, 150000], 'item lama tetap harga lama')
 await ditolak(simpan(admin.klien, idBooking, data(milikA.pelanggan.id), item), 'ganti pelanggan')
 
+// Bentrok ditolak dari semua jalur, mepet tidak. Booking di atas 10.00 sampai 12.00.
+const pada = (jam_mulai, isi = {}) => ({ ...data(milikB.pelanggan.id), jam_mulai, ...isi })
+const bentrok = async (janji, pesan) => {
+  const { error } = await janji
+  assert.equal(error?.code, 'P0001', pesan)
+  assert.match(error.message, /^Jadwal bentrok dengan Ortu uji \(\d\d:\d\d–\d\d:\d\d\)/, pesan)
+}
+const sebelumBentrok = await jumlah()
+await bentrok(simpan(admin.klien, null, pada('11:30'), item), 'mulai di tengah booking lain')
+await bentrok(simpan(admin.klien, null, pada('09:30'), item), 'selesai di tengah booking lain')
+assert.equal(await jumlah(), sebelumBentrok, 'booking bentrok tidak boleh tersisa')
+const idTepat = await ok(simpan(admin.klien, null, pada('12:00'), item))
+await ok(simpan(admin.klien, null, pada('10:30', { bidan_id: bidanA.id }), item))
+await bentrok(simpan(admin.klien, idTepat, pada('11:45'), item), 'digeser ke jam yang terisi')
+const [itemTepat] = await ok(admin.klien.from('booking_item').select('id, anak_id, layanan_id').eq('booking_id', idTepat))
+const idSebelum = await ok(simpan(admin.klien, null, pada('09:00'), item))
+const [itemSebelum] = await ok(admin.klien.from('booking_item').select('id, anak_id, layanan_id').eq('booking_id', idSebelum))
+await bentrok(simpan(admin.klien, idSebelum, pada('09:00'), [itemSebelum, item[0]]), 'layanan ditambah sampai bentrok')
+// Yang batal membebaskan jamnya, dan tidak bisa kembali kalau sudah terisi.
+const ubahStatus = (id, status) => admin.klien.from('booking').update({ status }).eq('id', id).select('id').single()
+await ok(ubahStatus(idTepat, 'batal'))
+const idPengganti = await ok(simpan(admin.klien, null, pada('12:30'), item))
+await bentrok(ubahStatus(idTepat, 'dipesan'), 'dikembalikan ke jam yang sudah terisi')
+await ok(simpan(admin.klien, idTepat, pada('12:00', { catatan: 'x' }), [itemTepat]))
+await ok(ubahStatus(idPengganti, 'batal'))
+await ok(ubahStatus(idTepat, 'dipesan'))
+// Dua admin bersamaan: hanya satu yang tersimpan.
+const serentak = await Promise.all([1, 2, 3].map(() => simpan(admin.klien, null, pada('15:00'), item)))
+assert.equal(serentak.filter((h) => !h.error).length, 1, 'simpan bersamaan')
+
 // Halaman publik: tanpa login hanya mendapat nama layanan dan jam kosong.
 const publik = (await ok(anonim.rpc('layanan_publik'))).find((l) => l.id === layanan.id)
 assert.deepEqual(publik, { id: layanan.id, nama: 'Uji pijat', kategori: '', durasi_menit: 60 }, 'tanpa harga')

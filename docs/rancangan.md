@@ -82,7 +82,7 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 - Bentrok jika bidan yang sama punya booking lain yang waktunya tumpang tindih, dan statusnya bukan `batal`.
 - Di antara dua booking bidan yang sama juga perlu **jeda**: persiapan (awalnya 15 menit), ditambah perjalanan (awalnya 30 menit) jika salah satunya homecare. Jarak yang kurang dari itu ditandai "Mepet". Di jadwal hanya booking yang belakangan yang ditandai, sedangkan jadwal bentrok ditandai di keduanya. Form booking menjelaskan jaraknya dan menyarankan jam kosong terdekat atau bidan lain, tetapi booking tetap bisa disimpan. Lama booking dan tagihan tidak ikut berubah.
 - Kedua jeda diatur admin di halaman Layanan dan berlaku untuk semua bidan.
-- Hanya **peringatan**. Admin tetap bisa menyimpan.
+- Booking yang bentrok **ditolak** di form dan di database, juga saat booking batal dikembalikan ke dipesan. Yang mepet hanya diberi peringatan. Database memeriksa hanya saat jadwalnya berubah, jadi booking lama yang terlanjur bentrok tetap bisa diselesaikan dan dibayar.
 - Form booking memakai kalender jam yang sama dengan halaman pelanggan. Sebelum bidan dipilih, penuh berarti tidak ada bidan yang kosong. Setelah dipilih, jam mengikuti jadwal bidan itu.
 - Setelah jam dipilih, tiap bidan ditandai kosong atau bentrok di jam itu.
 
@@ -140,7 +140,7 @@ Grafik batang menampilkan pemasukan per hari: satu bulan di rekap bulanan, satu 
 |---|---|---|
 | Masuk | email dan password | semua |
 | Jam kosong (`/jam-kosong`) | pilih layanan, tempat, dan hari, lihat jam kosong dan penuh, pilih jam lalu chat WA admin | publik, tanpa login |
-| Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran. Booking dengan lebih dari satu layanan menampilkan jumlah dan total lamanya. Kunjungan yang berlangsung menampilkan sisa waktu dan garis kemajuan, yang berikutnya hitung mundur, dan homecare tanda berangkat sesuai jeda perjalanan. Bayar dan tandai selesai dilakukan di detail booking | semua |
+| Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran. Booking dengan lebih dari satu layanan menampilkan jumlah dan total lamanya. Kunjungan yang berlangsung menampilkan sisa waktu, yang berikutnya hitung mundur, dan homecare tanda berangkat sesuai jeda perjalanan (atau setelah kunjungan sebelumnya selesai). Bayar dan tandai selesai dilakukan di detail booking | semua |
 | Belum beres | lewat harinya belum ditandai, belum dibayar, batal tetapi masih lunas | semua |
 | Detail booking | rincian, tombol chat WA (admin), selesai, batal, lunas | semua |
 | Nota (`/booking/:id/nota`) | pratinjau, cetak (semua), kirim lewat WA (admin) | semua |
@@ -175,7 +175,7 @@ Ekspor CSV adalah salinan data, bukan pemulihan sekali klik.
 |---|---|---|
 | 1 | Proyek, database, hak akses, login | admin dan bidan bisa masuk, bidan tidak bisa membaca data di luar haknya |
 | 2 | Layanan, pelanggan, anak, akun bidan | data bisa ditambah dan diubah dari HP |
-| 3 | Booking dan jadwal | booking tersimpan, peringatan bentrok muncul, harga lama tidak berubah |
+| 3 | Booking dan jadwal | booking tersimpan, yang bentrok ditolak, harga lama tidak berubah |
 | 4 | Pembayaran dan tampilan bidan | bidan bisa menandai selesai dan lunas di booking miliknya |
 | 5 | Rekap dan ekspor | angka cocok dengan data contoh yang dihitung manual |
 | 6 | Deploy | bisa dibuka di HP lewat alamat Cloudflare |

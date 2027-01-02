@@ -3,10 +3,9 @@ import { AksiCepat } from './AksiCepat'
 import { lamaMenit, layananPerAnak, perluDiingatkan, tulisJumlah, tulisPengingat, type Booking } from './booking'
 import { titipData } from './data'
 import { Chat, Jam, Rumah, Seru, Toko } from './Ikon'
-import { Laju } from './Kini'
 import { useBukaHalus } from './pindah'
 import { Status } from './Status'
-import { hariIni, keJam, keMenit, rupiah, tagihan, tulisLama, type Langkah, type Mepet } from './util'
+import { hariIni, keJam, keMenit, rupiah, tagihan, tulisLama, type Langkah } from './util'
 
 type Prop = {
   booking: Booking
@@ -16,8 +15,8 @@ type Prop = {
   /** Diisi untuk kunjungan yang berlangsung dan yang berikutnya. */
   langkah?: Langkah | null
   bentrok?: string[]
-  /** Jeda dari booking sebelumnya kurang dari saran. */
-  mepet?: Mepet
+  /** Menit jeda dari booking sebelumnya, jika kurang dari saran. */
+  mepet?: number
   /** Di kelompok "sudah beres", yang judulnya sudah menyebut statusnya. */
   terlipat?: boolean
   onBerubah: () => void
@@ -47,8 +46,8 @@ export function BarisBooking({ booking: b, admin, sekarang, langkah, bentrok, me
             {terlipat && b.status === 'selesai' ? <span className="tersembunyi">Selesai, lunas</span> : <Status booking={b} langkah={langkah} terlewat={terlewat}>
               {/* Hanya selama masih bisa dihindari. */}
               {bentrok && !beres && !terlewat && <span className="cap bentrok"><Seru />Bentrok dengan {bentrok.join(', ')}</span>}
-              {mepet && !beres && !terlewat && (
-                <span className="cap mepet"><Jam />{mepet.jarak === 0 ? 'Tanpa jeda' : `Jeda ${tulisLama(mepet.jarak)}`} setelah {mepet.jam}, saran {tulisLama(mepet.saran)}</span>
+              {mepet !== undefined && !beres && !terlewat && (
+                <span className="cap mepet"><Jam />{mepet === 0 ? 'Tanpa jeda' : `Jeda hanya ${tulisLama(mepet)}`}</span>
               )}
             </Status>}
           </span>
@@ -68,7 +67,6 @@ export function BarisBooking({ booking: b, admin, sekarang, langkah, bentrok, me
         </span>
       </Link>
       <AksiCepat booking={b} sekarang={sekarang} onBerubah={onBerubah} />
-      <Laju langkah={langkah} />
     </li>
   )
 }

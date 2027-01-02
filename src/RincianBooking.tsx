@@ -12,10 +12,9 @@ import { Memuat } from './Memuat'
 import { Cetak, Chat, Pensil, Pin, Tambah } from './Ikon'
 import { useJeda } from './jeda'
 import { Kembali } from './Kembali'
-import { Laju } from './Kini'
 import { Status } from './Status'
 import { supabase } from './supabase'
-import { bagianHari, idSah, keJam, keMenit, NAMA_METODE, rupiah, tagihan, tulisLama, tulisUmur } from './util'
+import { bagianHari, hariIni, idSah, keJam, keMenit, NAMA_METODE, rupiah, selesaiSebelum, tagihan, tulisLama, tulisUmur } from './util'
 
 export function RincianBooking() {
   const { id = '' } = useParams()
@@ -30,6 +29,14 @@ export function RincianBooking() {
   const sekarang = useMenitIni()
   const jeda = useJeda()
   const b = data?.[0]
+  // Tanda berangkat perlu tahu apakah bidannya masih di kunjungan sebelumnya.
+  const homecareKini = b?.lokasi === 'homecare' && b.status === 'dipesan' && b.tanggal === hariIni() ? b : null
+  const sehari = useData<Booking[]>(
+    () => (homecareKini
+      ? supabase.from('booking').select(PILIH_BOOKING).eq('tanggal', homecareKini.tanggal).eq('bidan_id', homecareKini.bidan_id)
+      : Promise.resolve({ data: [], error: null })),
+    `sebelum|${homecareKini?.id}|${homecareKini?.bidan_id}`,
+  )
 
   // Stempel kaki hanya dicetak saat pembayarannya baru saja masuk, bukan setiap halaman dibuka.
   const [bayarLalu, setBayarLalu] = useState(b?.status_bayar)
@@ -42,7 +49,7 @@ export function RincianBooking() {
   if (!data) return <><div className="pita"><Kembali ke="/" /></div>{galat ? <Gagal pesan={galat} onUlang={muatUlang} /> : <Memuat />}</>
   if (!b) return <><div className="pita"><Kembali ke="/" /></div><Kosong judul="Booking tidak ditemukan"><p>Tautannya mungkin salah, atau booking ini bukan untuk akun Anda.</p></Kosong></>
 
-  const langkah = langkahBooking(b, sekarang, jeda.data)
+  const langkah = langkahBooking(b, sekarang, sehari.data && jeda.data, selesaiSebelum(sehari.data ?? [], b))
   const belumMulai = perluDiingatkan(b)
   const adaNota = b.status_bayar === 'lunas' && b.status !== 'batal'
   const { layanan, total } = tagihan(b.booking_item, b.potongan, b.biaya_transport)
@@ -59,7 +66,6 @@ export function RincianBooking() {
         <div className={`judul-status waktu ${bagianHari(b.jam_mulai).toLowerCase()}`}>
           <h1>{b.pelanggan?.nama_ortu}</h1>
           <Status booking={b} langkah={langkah} />
-          <Laju langkah={langkah} />
         </div>
         <dl className="fakta">
           <dt>Waktu</dt>

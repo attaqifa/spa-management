@@ -77,11 +77,12 @@ Halaman **Jadwal** hanya berisi kunjungan yang ditugaskan kepada Anda.
 | Tanda | Artinya |
 |---|---|
 | Dipesan | Kunjungan belum dikerjakan |
-| Sekarang, sisa … | Sedang berlangsung menurut jadwal. Garis biru di bawahnya memanjang sampai waktunya habis |
+| Sekarang, sisa … | Sedang berlangsung menurut jadwal |
 | … lagi | Hitung mundur ke kunjungan berikutnya. Tandanya berdenyut mulai 15 menit sebelumnya |
 | Waktunya berangkat | Homecare yang sisa waktunya tinggal selama perjalanan |
+| Berangkat setelah … | Sudah perlu berangkat, tetapi kunjungan sebelumnya baru selesai di jam itu |
 | Bentrok dengan … | Ada kunjungan lain di waktu yang sama. Beri tahu admin |
-| Jeda … atau Tanpa jeda | Jarak dari kunjungan sebelumnya kurang dari saran |
+| Jeda hanya … atau Tanpa jeda | Jarak dari kunjungan sebelumnya kurang dari saran |
 | Belum ditandai selesai | Waktunya sudah lewat, tetapi statusnya belum diubah |
 | Selesai, belum dibayar | Kunjungan selesai, tagihan belum dibayar |
 | Selesai, lunas | Sudah beres |
@@ -154,10 +155,10 @@ Arti tanda saat memilih jam dan bidan:
 
 | Tanda | Artinya |
 |---|---|
-| Penuh atau Bentrok | Waktunya bertabrakan dengan booking lain |
-| Mepet | Masih kosong, tetapi jedanya kurang dari saran |
+| Penuh atau Bentrok | Waktunya bertabrakan dengan booking lain. Tidak bisa disimpan |
+| Mepet | Jedanya kurang dari saran. Tetap bisa disimpan |
 
-Aplikasi akan menyarankan jam atau bidan lain. Ini hanya peringatan, jadi booking tetap bisa disimpan. Periksa lagi sebelum menyimpan yang bentrok.
+Aplikasi akan menyarankan jam atau bidan lain.
 
 ### Mengubah booking
 

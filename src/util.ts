@@ -114,28 +114,29 @@ export function cariBentrok(daftar: BookingJadwal[]): Map<string, string[]> {
   return hasil
 }
 
-export type Mepet = { jam: string; jarak: number; saran: number }
-
 /**
- * Booking yang jaraknya kurang dari jeda yang disarankan, tanpa bertabrakan.
+ * Menit jeda dari booking sebelumnya, untuk booking yang jaraknya kurang dari jeda yang disarankan, tanpa bertabrakan.
  * Satu jarak satu tanda: hanya booking yang belakangan, dengan booking terdekat sebelumnya.
  */
-export function cariMepet(daftar: BookingJadwal[], jeda: Jeda): Map<string, Mepet> {
-  const hasil = new Map<string, Mepet>()
+export function cariMepet(daftar: BookingJadwal[], jeda: Jeda): Map<string, number> {
+  const hasil = new Map<string, number>()
   for (const a of daftar.filter((b) => b.status !== 'batal')) {
     const [terdekat] = sebidan(daftar, a)
       .filter((b) => b.jam_mulai < a.jam_mulai)
       .map((b) => ({
-        jam: b.jam_mulai.slice(0, 5),
         jarak: jarakMenit(a.jam_mulai, lamaJadwal(a), b.jam_mulai, lamaJadwal(b)),
         saran: jedaAntara(jeda, a.lokasi, b.lokasi),
       }))
       .filter((m) => m.jarak >= 0 && m.jarak < m.saran)
       .sort((x, y) => x.jarak - y.jarak)
-    if (terdekat) hasil.set(a.id, terdekat)
+    if (terdekat) hasil.set(a.id, terdekat.jarak)
   }
   return hasil
 }
+
+/** Menit selesainya kunjungan bidan yang sama sebelum `a`, selama belum ditandai selesai. 0 jika tidak ada. */
+export const selesaiSebelum = (daftar: BookingJadwal[], a: BookingJadwal) =>
+  Math.max(0, ...sebidan(daftar, a).filter((b) => b.status === 'dipesan' && b.jam_mulai < a.jam_mulai).map((b) => keMenit(b.jam_mulai) + lamaJadwal(b)))
 
 /** Jam kosong terdekat sebelum dan sesudah `jam`. `daftar` harus urut. */
 export function saranJam(daftar: string[], jam: string, kosong: (jam: string) => boolean): string[] {
@@ -308,17 +309,20 @@ export function tulisLama(menit: number) {
 
 /** Keadaan kunjungan hari ini terhadap jam sekarang. */
 export type Langkah =
-  /** `bagian` dari 0 sampai 1: seberapa jauh kunjungannya berjalan. */
-  | { jenis: 'berlangsung'; sisa: number; bagian: number }
-  /** `berangkat`: homecare yang sisa waktunya tinggal selama perjalanan. */
-  | { jenis: 'menunggu'; sisa: number; segera: boolean; berangkat: boolean }
+  | { jenis: 'berlangsung'; sisa: number }
+  /**
+   * `berangkat`: homecare yang sisa waktunya tinggal selama perjalanan.
+   * `tunggu`: jam selesai kunjungan sebelumnya, jika bidannya masih di sana.
+   */
+  | { jenis: 'menunggu'; sisa: number; segera: boolean; berangkat: boolean; tunggu: string | null }
 
 /** Kosong jika kunjungannya sudah lewat. Semua dalam menit, `mulai` dan `sekarang` sejak tengah malam. */
-export function langkahKini(mulai: number, lama: number, sekarang: number, perjalanan = 0): Langkah | null {
+export function langkahKini(mulai: number, lama: number, sekarang: number, perjalanan = 0, selesaiSebelumnya = 0): Langkah | null {
   if (sekarang >= mulai + lama) return null
-  if (sekarang >= mulai) return { jenis: 'berlangsung', sisa: mulai + lama - sekarang, bagian: (sekarang - mulai) / lama }
+  if (sekarang >= mulai) return { jenis: 'berlangsung', sisa: mulai + lama - sekarang }
   const sisa = mulai - sekarang
-  return { jenis: 'menunggu', sisa, segera: sisa <= 15, berangkat: sisa <= perjalanan }
+  const berangkat = sisa <= perjalanan
+  return { jenis: 'menunggu', sisa, segera: sisa <= 15, berangkat, tunggu: berangkat && sekarang < selesaiSebelumnya ? keJam(selesaiSebelumnya) : null }
 }
 
 /**
