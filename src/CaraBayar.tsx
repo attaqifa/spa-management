@@ -60,7 +60,7 @@ export function CaraBayar({ metode, total, booking: b, admin, onTampil }: Prop) 
       <strong>{data.no_rekening}</strong>
       <span>a.n. {data.nama_rekening}</span>
       <p className="catatan">Transfer {rupiah(total)}. Cek mutasi rekening sebelum menandai lunas.</p>
-      {b.pelanggan && (
+      {b.pelanggan?.no_wa && (
         <a className="tombol-kedua" href={`https://wa.me/${b.pelanggan.no_wa}?text=${encodeURIComponent(pesan)}`} target="_blank" rel="noreferrer">
           <Chat />Kirim rekening lewat WA
         </a>

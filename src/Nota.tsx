@@ -82,7 +82,7 @@ export function Nota() {
         </div>
         <div className="tombol">
           <button onClick={() => window.print()}><Cetak />Cetak nota</button>
-          {b.pelanggan && <a className="tombol-kedua" href={tautanNota(b)} target="_blank" rel="noreferrer"><Chat />Kirim lewat WA</a>}
+          {b.pelanggan?.no_wa && <a className="tombol-kedua" href={tautanNota(b)} target="_blank" rel="noreferrer"><Chat />Kirim lewat WA</a>}
         </div>
       </div>
 

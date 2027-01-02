@@ -89,7 +89,7 @@ export function RincianBooking() {
           )}
         </dl>
         <div className="tombol">
-          {b.pelanggan && (belumMulai ? (
+          {b.pelanggan?.no_wa && (belumMulai ? (
             <TautanIngat
               booking={b}
               className={b.diingatkan_pada ? 'tombol-kedua' : 'tombol-utama'}
@@ -145,7 +145,7 @@ export function RincianBooking() {
 
         {(adaNota || (admin && b.status !== 'dipesan')) && (
           <div className="tombol">
-            {adaNota && <Link className="tombol-kedua" to="nota"><Cetak />Cetak atau kirim nota</Link>}
+            {adaNota && <Link className="tombol-kedua" to="nota"><Cetak />{admin ? 'Cetak atau kirim nota' : 'Cetak nota'}</Link>}
             {admin && b.status !== 'dipesan' && <Link className="tombol-kedua" to={`/booking/baru?pelanggan=${b.pelanggan_id}`}><Tambah />Booking lagi</Link>}
           </div>
         )}
