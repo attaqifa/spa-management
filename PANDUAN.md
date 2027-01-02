@@ -86,7 +86,7 @@ Halaman **Jadwal** hanya berisi kunjungan yang ditugaskan kepada Anda.
 
 ### Sebelum kunjungan
 
-- **Ingatkan** membuka WhatsApp di HP Anda dengan pesan pengingat. Pesannya tetap harus Anda kirim. Tulisan "WA dibuka" berarti WhatsApp pernah dibuka dari tombol ini, bukan bukti pesan terkirim.
+- Nomor WhatsApp pelanggan hanya bisa dilihat admin. Pengingat dan pesan lain ke pelanggan dikirim admin.
 - **Peta** membuka alamat homecare di Google Maps.
 
 ### Menerima pembayaran
@@ -95,7 +95,7 @@ Halaman **Jadwal** hanya berisi kunjungan yang ditugaskan kepada Anda.
 2. Pilih cara bayar:
    - **Tunai:** terima uangnya, lalu ketuk **Tandai lunas, tunai**.
    - **QRIS:** tunjukkan kodenya ke pelanggan. Jika ditolak, ketuk **Kode ditolak? Tampilkan tanpa nominal**, lalu minta pelanggan mengetik nominalnya.
-   - **Transfer:** tunjukkan nomor rekening, atau ketuk **Kirim rekening lewat WA**.
+   - **Transfer:** tunjukkan nomor rekening.
 3. Untuk QRIS dan transfer, **pastikan uangnya benar-benar masuk** di aplikasi BNI Merchant atau mutasi rekening. Jangan hanya melihat layar pelanggan. Jika Anda tidak punya aksesnya, tanyakan ke admin.
 4. Setelah itu baru ketuk **Uang sudah masuk, tandai lunas**.
 
@@ -113,7 +113,7 @@ Ketuk **Batalkan booking** di rinciannya, lalu **Ya, batalkan**. Hanya admin yan
 
 ### Nota
 
-Setelah lunas, ketuk **Cetak atau kirim nota** di rincian booking. Pilih lebar kertas 58 atau 80 mm lalu **Cetak nota**, atau ketuk **Kirim lewat WA**.
+Setelah lunas, ketuk **Cetak atau kirim nota** di rincian booking. Pilih lebar kertas 58 atau 80 mm lalu **Cetak nota**. Jika pelanggan minta lewat WhatsApp, beri tahu admin.
 
 ### Booking belum beres
 
@@ -161,6 +161,7 @@ Buka rincian booking, lalu ketuk **Ubah booking**.
 
 - Pelanggannya tidak bisa diganti. Batalkan booking itu, lalu buat yang baru.
 - Jika tanggal atau jam berubah, catatan pengingat dihapus. Ingatkan pelanggan lagi.
+- **Ingatkan** membuka WhatsApp dengan pesan pengingat. Pesannya tetap harus Anda kirim. Tulisan "WA dibuka" berarti WhatsApp pernah dibuka dari tombol ini, bukan bukti pesan terkirim.
 - Jika booking sudah lunas dan totalnya berubah, selesaikan selisihnya dengan pelanggan.
 
 ### Mengoreksi status dan pembayaran

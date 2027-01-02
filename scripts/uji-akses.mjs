@@ -58,13 +58,22 @@ const milikA = await buatBooking(bidanA)
 const milikB = await buatBooking(bidanB)
 
 // Bidan hanya melihat miliknya.
-for (const [tabel, id] of [['booking', milikA.booking.id], ['pelanggan', milikA.pelanggan.id], ['anak', milikA.anak.id]]) {
+for (const [tabel, id] of [['booking', milikA.booking.id], ['ortu', milikA.pelanggan.id], ['anak', milikA.anak.id]]) {
   const baris = await ok(bidanA.klien.from(tabel).select('id'))
   assert.deepEqual(baris.map((b) => b.id), [id], `bidan A hanya melihat ${tabel} miliknya`)
 }
 assert.equal((await ok(bidanA.klien.from('booking_item').select('id'))).length, 1)
 assert.equal((await ok(bidanA.klien.from('layanan').select('id'))).length, 0, 'bidan tidak membaca daftar layanan')
 assert.deepEqual((await ok(bidanA.klien.from('pengguna').select('id'))).map((p) => p.id), [bidanA.id])
+
+// Nomor WA hanya untuk admin, baik lewat tabel, view, maupun saat disertakan di booking.
+assert.deepEqual(await ok(bidanA.klien.from('pelanggan').select('no_wa')), [], 'bidan membaca tabel pelanggan')
+assert.deepEqual(await ok(bidanA.klien.from('ortu').select('no_wa')), [{ no_wa: null }], 'bidan membaca nomor WA')
+const sertaan = (klien) => ok(klien.from('booking').select('pelanggan:ortu(nama_ortu, no_wa)').eq('id', milikA.booking.id).single())
+assert.deepEqual((await sertaan(bidanA.klien)).pelanggan, { nama_ortu: 'Ortu uji', no_wa: null })
+assert.deepEqual((await sertaan(admin.klien)).pelanggan, { nama_ortu: 'Ortu uji', no_wa: '6281200000000' })
+await ditolak(bidanA.klien.from('ortu').update({ nama_ortu: 'x' }).eq('id', milikA.pelanggan.id), 'bidan menulis lewat view')
+await ditolak(admin.klien.from('ortu').delete().eq('id', milikA.pelanggan.id), 'view hanya untuk dibaca')
 
 // Bidan tidak bisa menulis langsung.
 const ubah = await ok(bidanA.klien.from('booking').update({ potongan: 5000 }).eq('id', milikA.booking.id).select())
@@ -73,13 +82,13 @@ await ditolak(bidanA.klien.from('layanan').insert({ nama: 'x', harga: 1, durasi_
 const naik = await ok(bidanA.klien.from('pengguna').update({ peran: 'admin' }).eq('id', bidanA.id).select())
 assert.equal(naik.length, 0, 'bidan tidak bisa menjadikan dirinya admin')
 
-// Jejak pengingat: hanya booking miliknya yang masih dipesan, dan hilang saat jadwalnya berganti.
+// Jejak pengingat: hanya admin, untuk booking yang masih dipesan, dan hilang saat jadwalnya berganti.
 const diingatkan = async () => (await ok(admin.klien.from('booking').select('diingatkan_pada').eq('id', milikA.booking.id).single())).diingatkan_pada
 assert.equal(await diingatkan(), null)
-await ditolak(bidanA.klien.rpc('catat_pengingat', { p_booking: milikB.booking.id }), 'pengingat booking bidan lain')
+await ditolak(bidanA.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }), 'bidan mencatat pengingat')
 await ditolak(tamu().rpc('catat_pengingat', { p_booking: milikA.booking.id }), 'anonim mencatat pengingat')
-await ok(bidanA.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }))
-assert.ok(await diingatkan(), 'bidan mencatat pengingat')
+await ok(admin.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }))
+assert.ok(await diingatkan(), 'admin mencatat pengingat')
 await ok(admin.klien.from('booking').update({ catatan: 'x', jam_mulai: '09:00' }).eq('id', milikA.booking.id))
 assert.ok(await diingatkan(), 'tetap ada selama jadwalnya sama')
 await ok(admin.klien.from('booking').update({ jam_mulai: '09:30' }).eq('id', milikA.booking.id))
@@ -111,7 +120,7 @@ await ditolak(bidanA.klien.rpc('tandai_status', { p_booking: milikB.booking.id, 
 await ditolak(bidanA.klien.rpc('catat_pembayaran', { p_booking: milikB.booking.id, p_metode: 'tunai' }), 'pembayaran booking bidan lain')
 await ok(bidanA.klien.rpc('tandai_status', { p_booking: milikA.booking.id, p_status: 'selesai' }))
 await ditolak(bidanA.klien.rpc('tandai_status', { p_booking: milikA.booking.id, p_status: 'batal' }), 'status yang sudah selesai')
-await ditolak(bidanA.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }), 'mengingatkan yang sudah selesai')
+await ditolak(admin.klien.rpc('catat_pengingat', { p_booking: milikA.booking.id }), 'mengingatkan yang sudah selesai')
 await ok(bidanA.klien.rpc('catat_pembayaran', { p_booking: milikA.booking.id, p_metode: 'tunai' }))
 await ditolak(bidanA.klien.rpc('catat_pembayaran', { p_booking: milikA.booking.id, p_metode: 'transfer' }), 'bayar dua kali')
 
@@ -141,7 +150,7 @@ await ditolak(bidanB.klien.rpc('catat_pembayaran', { p_booking: milikB.booking.i
 
 // Tanpa login tidak bisa apa-apa.
 const anonim = tamu()
-for (const tabel of ['pengguna', 'pelanggan', 'anak', 'layanan', 'booking', 'booking_item']) {
+for (const tabel of ['pengguna', 'pelanggan', 'ortu', 'anak', 'layanan', 'booking', 'booking_item']) {
   await ditolak(anonim.from(tabel).select('id'), `anonim membaca ${tabel}`)
 }
 await ditolak(anonim.rpc('tandai_status', { p_booking: milikB.booking.id, p_status: 'batal' }), 'anonim memanggil fungsi')

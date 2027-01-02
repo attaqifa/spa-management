@@ -31,12 +31,13 @@ export type Booking = {
   diingatkan_pada: string | null
   /** Kapan statusnya menjadi selesai. */
   selesai_pada: string | null
-  pelanggan: { nama_ortu: string; no_wa: string } | null
+  /** `no_wa` kosong untuk bidan: nomornya tidak dikirim database. */
+  pelanggan: { nama_ortu: string; no_wa: string | null } | null
   pengguna: { nama: string } | null
   booking_item: Item[]
 }
 
-export const PILIH_BOOKING = '*, pelanggan(nama_ortu, no_wa), pengguna(nama), booking_item(*, anak(nama, tanggal_lahir, umur_perkiraan_bulan, umur_dicatat_pada))'
+export const PILIH_BOOKING = '*, pelanggan:ortu(nama_ortu, no_wa), pengguna(nama), booking_item(*, anak(nama, tanggal_lahir, umur_perkiraan_bulan, umur_dicatat_pada))'
 
 export const lamaMenit = (b: { booking_item: { durasi_menit: number }[] }) =>
   b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)

@@ -28,7 +28,7 @@ export function AksiCepat({ booking: b, sekarang, onBerubah }: Prop) {
   const mulai = keMenit(b.jam_mulai)
   const belumMulai = b.tanggal > hari || (b.tanggal === hari && sekarang < mulai)
   const belumBerakhir = b.tanggal > hari || (b.tanggal === hari && sekarang < mulai + lamaMenit(b))
-  const ingatkan = belumMulai && b.pelanggan
+  const ingatkan = belumMulai && b.pelanggan?.no_wa
   const peta = belumBerakhir && b.lokasi === 'homecare' && b.alamat_kunjungan
   if (b.status !== 'dipesan' || (!ingatkan && !peta)) return null
 

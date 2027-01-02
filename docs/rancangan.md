@@ -25,7 +25,8 @@ Satu outlet. Saat ini satu bidan, bisa ditambah. Data mulai dari kosong.
 |---|:---:|:---:|
 | Buat dan ubah booking | ✅ | ❌ |
 | Lihat jadwal | semua | miliknya saja |
-| Lihat data pelanggan | semua | pelanggan di booking miliknya |
+| Lihat data pelanggan | semua | nama dan anak di booking miliknya |
+| Lihat nomor WA dan kirim pesan ke pelanggan | ✅ | ❌ |
 | Tandai selesai atau batal | ✅ | booking miliknya |
 | Mengurungkan selesai | ✅ | booking miliknya, sampai 10 menit |
 | Catat pembayaran (jadi lunas) | ✅ | booking miliknya |
@@ -141,8 +142,8 @@ Grafik batang menampilkan pemasukan per hari: satu bulan di rekap bulanan, satu 
 | Jam kosong (`/jam-kosong`) | pilih layanan, tempat, dan hari, lihat jam kosong dan penuh, pilih jam lalu chat WA admin | publik, tanpa login |
 | Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran. Booking dengan lebih dari satu layanan menampilkan jumlah dan total lamanya. Bayar dan tandai selesai dilakukan di detail booking | semua |
 | Belum beres | lewat harinya belum ditandai, belum dibayar, batal tetapi masih lunas | semua |
-| Detail booking | rincian, tombol chat WA, selesai, batal, lunas | semua |
-| Nota (`/booking/:id/nota`) | pratinjau, cetak, kirim lewat WA | semua |
+| Detail booking | rincian, tombol chat WA (admin), selesai, batal, lunas | semua |
+| Nota (`/booking/:id/nota`) | pratinjau, cetak (semua), kirim lewat WA (admin) | semua |
 | Form booking | pilih pelanggan, anak, beberapa layanan sekaligus, bidan, waktu, tempat | admin |
 | Pelanggan | cari, tambah, ubah, data anak, riwayat booking | admin |
 | Layanan | dikelompokkan per kategori, tambah, ubah harga dan durasi, nonaktifkan, atur jeda antar booking, QRIS, rekening, dan kepala nota | admin |
