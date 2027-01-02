@@ -109,7 +109,7 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 **Nota**
 - Tersedia setelah lunas, untuk admin dan bidan di booking miliknya. Tidak tersedia jika booking batal.
 - Nomornya tetap (`BB-00012`), satu nomor per booking, jadi booking yang belum dibayar atau batal membuat nomornya tampak meloncat.
-- Dicetak lewat dialog cetak perangkat, lebar 58 atau 80 mm, bisa disimpan sebagai PDF atau dikirim sebagai teks lewat WA.
+- Dicetak lewat dialog cetak perangkat, lebar 58 atau 80 mm, bisa disimpan sebagai PDF atau dikirim sebagai gambar lewat WA. Tautan WA tidak bisa membawa gambar, jadi gambarnya disalin, chat ke nomor pelanggan dibuka, lalu admin menempelkannya.
 
 **Pembatalan setelah lunas**
 - Booking lunas yang dibatalkan memunculkan peringatan. Setelah uang dikembalikan, admin mengubahnya jadi `belum`.
@@ -140,7 +140,7 @@ Grafik batang menampilkan pemasukan per hari: satu bulan di rekap bulanan, satu 
 |---|---|---|
 | Masuk | email dan password | semua |
 | Jam kosong (`/jam-kosong`) | pilih layanan, tempat, dan hari, lihat jam kosong dan penuh, pilih jam lalu chat WA admin | publik, tanpa login |
-| Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran. Booking dengan lebih dari satu layanan menampilkan jumlah dan total lamanya. Bayar dan tandai selesai dilakukan di detail booking | semua |
+| Jadwal (beranda) | daftar booking per tanggal, dibagi pagi, siang, dan sore, status dan pembayaran. Booking dengan lebih dari satu layanan menampilkan jumlah dan total lamanya. Kunjungan yang berlangsung menampilkan sisa waktu dan garis kemajuan, yang berikutnya hitung mundur, dan homecare tanda berangkat sesuai jeda perjalanan. Bayar dan tandai selesai dilakukan di detail booking | semua |
 | Belum beres | lewat harinya belum ditandai, belum dibayar, batal tetapi masih lunas | semua |
 | Detail booking | rincian, tombol chat WA (admin), selesai, batal, lunas | semua |
 | Nota (`/booking/:id/nota`) | pratinjau, cetak (semua), kirim lewat WA (admin) | semua |

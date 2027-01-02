@@ -73,8 +73,19 @@ export function useData<T>(ambil: () => Hasil<T>, kunci: string, ingat = false) 
 export function useMenitIni() {
   const [menit, setMenit] = useState(() => keMenit(jamSekarang()))
   useEffect(() => {
-    const id = setInterval(() => setMenit(keMenit(jamSekarang())), 30_000)
-    return () => clearInterval(id)
+    let id: ReturnType<typeof setTimeout>
+    // Tepat saat menitnya berganti, dan langsung saat layar HP dinyalakan lagi.
+    const perbarui = () => {
+      clearTimeout(id)
+      setMenit(keMenit(jamSekarang()))
+      id = setTimeout(perbarui, 60_000 - (Date.now() % 60_000))
+    }
+    perbarui()
+    document.addEventListener('visibilitychange', perbarui)
+    return () => {
+      clearTimeout(id)
+      document.removeEventListener('visibilitychange', perbarui)
+    }
   }, [])
   return menit
 }

@@ -77,7 +77,9 @@ Halaman **Jadwal** hanya berisi kunjungan yang ditugaskan kepada Anda.
 | Tanda | Artinya |
 |---|---|
 | Dipesan | Kunjungan belum dikerjakan |
-| Sekarang | Sedang berlangsung menurut jadwal |
+| Sekarang, sisa … | Sedang berlangsung menurut jadwal. Garis biru di bawahnya memanjang sampai waktunya habis |
+| … lagi | Hitung mundur ke kunjungan berikutnya. Tandanya berdenyut mulai 15 menit sebelumnya |
+| Waktunya berangkat | Homecare yang sisa waktunya tinggal selama perjalanan |
 | Bentrok dengan … | Ada kunjungan lain di waktu yang sama. Beri tahu admin |
 | Jeda … atau Tanpa jeda | Jarak dari kunjungan sebelumnya kurang dari saran |
 | Belum ditandai selesai | Waktunya sudah lewat, tetapi statusnya belum diubah |
@@ -114,6 +116,8 @@ Ketuk **Batalkan booking** di rinciannya, lalu **Ya, batalkan**. Hanya admin yan
 ### Nota
 
 Setelah lunas, ketuk **Cetak atau kirim nota** di rincian booking. Pilih lebar kertas 58 atau 80 mm lalu **Cetak nota**. Jika pelanggan minta lewat WhatsApp, beri tahu admin.
+
+Admin mengirimnya sebagai gambar: ketuk **Kirim gambar lewat WA**. Gambar nota tersalin dan chat pelanggan terbuka. Tekan lama kolom pesan, pilih **Tempel**, lalu kirim. Jika HP tidak bisa menempel gambar, pakai **Bagikan gambar**, pilih WhatsApp, lalu pilih pelanggannya.
 
 ### Booking belum beres
 

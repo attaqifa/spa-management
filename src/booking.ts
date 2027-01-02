@@ -1,4 +1,4 @@
-import { hariIni, jamSekarang, keJam, keMenit, NAMA_METODE, nomorNota, rupiah, tagihan, tulisLama, type DataUmur, type Metode } from './util'
+import { hariIni, jamSekarang, keJam, keMenit, langkahKini, nomorNota, tulisLama, type DataUmur, type Jeda, type Metode } from './util'
 
 export type Item = {
   id: string
@@ -41,6 +41,12 @@ export const PILIH_BOOKING = '*, pelanggan:ortu(nama_ortu, no_wa), pengguna(nama
 
 export const lamaMenit = (b: { booking_item: { durasi_menit: number }[] }) =>
   b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
+
+/** Berlangsung atau berapa lama lagi, hanya untuk booking hari ini yang belum selesai. */
+export const langkahBooking = (b: Booking, sekarang: number, jeda: Jeda | null) =>
+  b.status === 'dipesan' && b.tanggal === hariIni()
+    ? langkahKini(keMenit(b.jam_mulai), lamaMenit(b), sekarang, b.lokasi === 'homecare' ? jeda?.perjalanan_menit : 0)
+    : null
 
 /** Nama layanan dikumpulkan per anak, supaya nama anak tidak berulang. */
 export function layananPerAnak(item: Item[]): [string, string[]][] {
@@ -99,19 +105,8 @@ export function tautanWa(b: Booking) {
   return `${nomor}?text=${encodeURIComponent(pesan)}`
 }
 
-/** Nota berupa teks untuk dikirim ke pelanggan. Hanya untuk booking yang sudah lunas. */
+/** Chat ke nomor pelanggan dengan pesan pengantar. Gambar notanya ditempel sendiri oleh admin. */
 export function tautanNota(b: Booking) {
-  const baris = [
-    `*Nota Bee Babyspa ${nomorNota(b.nomor)}*`,
-    `${b.pelanggan!.nama_ortu}, kunjungan ${tulisTanggal(b.tanggal, 'pendek')}`,
-    '',
-    ...b.booking_item.map((i) => `${i.nama_layanan}${i.anak ? ` (${i.anak.nama})` : ''}: ${rupiah(i.harga)}`),
-    ...(b.potongan > 0 ? [`Potongan: −${rupiah(b.potongan)}`] : []),
-    ...(b.biaya_transport > 0 ? [`Transport: ${rupiah(b.biaya_transport)}`] : []),
-    `*Total: ${rupiah(tagihan(b.booking_item, b.potongan, b.biaya_transport).total)}*`,
-    `Lunas, ${NAMA_METODE[b.metode_bayar!]}, ${tulisTanggal(b.tanggal_bayar!, 'pendek')}`,
-    '',
-    'Terima kasih atas kunjungannya.',
-  ]
-  return `https://wa.me/${b.pelanggan!.no_wa}?text=${encodeURIComponent(baris.join('\n'))}`
+  const pesan = `Halo ${b.pelanggan!.nama_ortu}, berikut nota ${nomorNota(b.nomor)} dari Bee Babyspa. Terima kasih atas kunjungannya.`
+  return `https://wa.me/${b.pelanggan!.no_wa}?text=${encodeURIComponent(pesan)}`
 }
