@@ -1,4 +1,4 @@
-import { hariIni, jamSekarang, keJam, keMenit, NAMA_METODE, nomorNota, rupiah, tagihan, tulisLama, type DataUmur, type Metode } from './util'
+import { hariIni, jamSekarang, keJam, keMenit, langkahKini, NAMA_METODE, nomorNota, rupiah, tagihan, tulisLama, type DataUmur, type Jeda, type Metode } from './util'
 
 export type Item = {
   id: string
@@ -41,6 +41,12 @@ export const PILIH_BOOKING = '*, pelanggan:ortu(nama_ortu, no_wa), pengguna(nama
 
 export const lamaMenit = (b: { booking_item: { durasi_menit: number }[] }) =>
   b.booking_item.reduce((total, i) => total + i.durasi_menit, 0)
+
+/** Berlangsung atau berapa lama lagi, hanya untuk booking hari ini yang belum selesai. */
+export const langkahBooking = (b: Booking, sekarang: number, jeda: Jeda | null) =>
+  b.status === 'dipesan' && b.tanggal === hariIni()
+    ? langkahKini(keMenit(b.jam_mulai), lamaMenit(b), sekarang, b.lokasi === 'homecare' ? jeda?.perjalanan_menit : 0)
+    : null
 
 /** Nama layanan dikumpulkan per anak, supaya nama anak tidak berulang. */
 export function layananPerAnak(item: Item[]): [string, string[]][] {

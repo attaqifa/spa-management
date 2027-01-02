@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bacaQris, bagianHari, buatCsv, cariBentrok, cariMepet, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamRingkas, jamSekarang, jarakMenit, jedaAntara, keJam, nomorNota, normalkanWa, qrisNominal, seminggu, perKategori, rentangBulan, rupiahRingkas, saranJam, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
+import { bacaQris, bagianHari, buatCsv, cariBentrok, cariMepet, geserBulan, geserTanggal, hariIni, hitungRekap, idSah, jamRingkas, jamSekarang, jarakMenit, jedaAntara, keJam, langkahKini, nomorNota, normalkanWa, qrisNominal, seminggu, perKategori, rentangBulan, rupiahRingkas, saranJam, selisihBulan, skalaAtas, tagihan, tanggalAtauHariIni, tulisLama, tulisUmur, tulisWa, tumpangTindih, type BookingRekap } from '../src/util.ts'
 
 const booking = (isi: Partial<BookingRekap>): BookingRekap => ({
   tanggal: '2027-01-10', status: 'selesai', status_bayar: 'lunas', metode_bayar: 'tunai',
@@ -177,6 +177,17 @@ test('jeda persiapan dan perjalanan', () => {
   // Tiga berurutan: satu tanda per booking, dengan yang terdekat sebelumnya.
   const rapat = [b('a', '09:00', 'outlet'), b('b', '10:00', 'outlet'), b('c', '11:00', 'homecare')]
   assert.deepEqual([...cariMepet(rapat, jeda)].map(([id, m]) => [id, m.jam]), [['b', '09:00'], ['c', '10:00']])
+})
+
+test('langkah kunjungan mengikuti jam', () => {
+  const pada = (sekarang: number, perjalanan?: number) => langkahKini(600, 60, sekarang, perjalanan)
+  assert.deepEqual(pada(540), { jenis: 'menunggu', sisa: 60, segera: false, berangkat: false })
+  assert.deepEqual(pada(570, 30), { jenis: 'menunggu', sisa: 30, segera: false, berangkat: true })
+  assert.deepEqual(pada(569, 30), { jenis: 'menunggu', sisa: 31, segera: false, berangkat: false })
+  assert.deepEqual(pada(585), { jenis: 'menunggu', sisa: 15, segera: true, berangkat: false })
+  assert.deepEqual(pada(600), { jenis: 'berlangsung', sisa: 60, bagian: 0 })
+  assert.deepEqual(pada(645), { jenis: 'berlangsung', sisa: 15, bagian: 0.75 })
+  assert.equal(pada(660), null)
 })
 
 test('jarak dan saran jam', () => {

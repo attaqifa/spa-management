@@ -306,6 +306,21 @@ export function tulisLama(menit: number) {
   return [jam && `${jam} jam`, (menit % 60 || !jam) && `${menit % 60} menit`].filter(Boolean).join(' ')
 }
 
+/** Keadaan kunjungan hari ini terhadap jam sekarang. */
+export type Langkah =
+  /** `bagian` dari 0 sampai 1: seberapa jauh kunjungannya berjalan. */
+  | { jenis: 'berlangsung'; sisa: number; bagian: number }
+  /** `berangkat`: homecare yang sisa waktunya tinggal selama perjalanan. */
+  | { jenis: 'menunggu'; sisa: number; segera: boolean; berangkat: boolean }
+
+/** Kosong jika kunjungannya sudah lewat. Semua dalam menit, `mulai` dan `sekarang` sejak tengah malam. */
+export function langkahKini(mulai: number, lama: number, sekarang: number, perjalanan = 0): Langkah | null {
+  if (sekarang >= mulai + lama) return null
+  if (sekarang >= mulai) return { jenis: 'berlangsung', sisa: mulai + lama - sekarang, bagian: (sekarang - mulai) / lama }
+  const sisa = mulai - sekarang
+  return { jenis: 'menunggu', sisa, segera: sisa <= 15, berangkat: sisa <= perjalanan }
+}
+
 /**
  * Jam mulai untuk kalender jam, 08.00 sampai 19.00: tiap jam bulat. Jam setengahan hanya
  * ikut kalau jam bulatnya penuh tetapi setengahnya kosong, supaya daftarnya pendek.

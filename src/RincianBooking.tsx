@@ -3,14 +3,16 @@ import { Link, useParams } from 'react-router-dom'
 import { AksiBooking } from './AksiBooking'
 import { TautanIngat } from './AksiCepat'
 import { useAuth } from './auth'
-import { lamaMenit, perluDiingatkan, PILIH_BOOKING, tautanPeta, tautanWa, tulisJumlah, tulisPengingat, tulisTanggal, type Booking } from './booking'
+import { lamaMenit, langkahBooking, perluDiingatkan, PILIH_BOOKING, tautanPeta, tautanWa, tulisJumlah, tulisPengingat, tulisTanggal, type Booking } from './booking'
 import { useData, useMenitIni } from './data'
 import { Gagal } from './Gagal'
 import { Jejak } from './Jejak'
 import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { Cetak, Chat, Pensil, Pin, Tambah } from './Ikon'
+import { useJeda } from './jeda'
 import { Kembali } from './Kembali'
+import { Laju } from './Kini'
 import { Status } from './Status'
 import { supabase } from './supabase'
 import { bagianHari, idSah, keJam, keMenit, NAMA_METODE, rupiah, tagihan, tulisLama, tulisUmur } from './util'
@@ -25,7 +27,8 @@ export function RincianBooking() {
     true,
   )
   // Aksi utamanya berganti begitu jam kunjungan tiba, jadi halamannya ikut berjalan.
-  useMenitIni()
+  const sekarang = useMenitIni()
+  const jeda = useJeda()
   const b = data?.[0]
 
   // Stempel kaki hanya dicetak saat pembayarannya baru saja masuk, bukan setiap halaman dibuka.
@@ -39,6 +42,7 @@ export function RincianBooking() {
   if (!data) return <><div className="pita"><Kembali ke="/" /></div>{galat ? <Gagal pesan={galat} onUlang={muatUlang} /> : <Memuat />}</>
   if (!b) return <><div className="pita"><Kembali ke="/" /></div><Kosong judul="Booking tidak ditemukan"><p>Tautannya mungkin salah, atau booking ini bukan untuk akun Anda.</p></Kosong></>
 
+  const langkah = langkahBooking(b, sekarang, jeda.data)
   const belumMulai = perluDiingatkan(b)
   const adaNota = b.status_bayar === 'lunas' && b.status !== 'batal'
   const { layanan, total } = tagihan(b.booking_item, b.potongan, b.biaya_transport)
@@ -54,7 +58,8 @@ export function RincianBooking() {
       <div className="kunjungan">
         <div className={`judul-status waktu ${bagianHari(b.jam_mulai).toLowerCase()}`}>
           <h1>{b.pelanggan?.nama_ortu}</h1>
-          <Status booking={b} />
+          <Status booking={b} langkah={langkah} />
+          <Laju langkah={langkah} />
         </div>
         <dl className="fakta">
           <dt>Waktu</dt>

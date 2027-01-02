@@ -77,7 +77,9 @@ Halaman **Jadwal** hanya berisi kunjungan yang ditugaskan kepada Anda.
 | Tanda | Artinya |
 |---|---|
 | Dipesan | Kunjungan belum dikerjakan |
-| Sekarang | Sedang berlangsung menurut jadwal |
+| Sekarang, sisa … | Sedang berlangsung menurut jadwal. Garis biru di bawahnya memanjang sampai waktunya habis |
+| … lagi | Hitung mundur ke kunjungan berikutnya. Tandanya berdenyut mulai 15 menit sebelumnya |
+| Waktunya berangkat | Homecare yang sisa waktunya tinggal selama perjalanan |
 | Bentrok dengan … | Ada kunjungan lain di waktu yang sama. Beri tahu admin |
 | Jeda … atau Tanpa jeda | Jarak dari kunjungan sebelumnya kurang dari saran |
 | Belum ditandai selesai | Waktunya sudah lewat, tetapi statusnya belum diubah |

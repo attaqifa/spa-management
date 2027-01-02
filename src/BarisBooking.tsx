@@ -3,16 +3,18 @@ import { AksiCepat } from './AksiCepat'
 import { lamaMenit, layananPerAnak, perluDiingatkan, tulisJumlah, tulisPengingat, type Booking } from './booking'
 import { titipData } from './data'
 import { Chat, Jam, Rumah, Seru, Toko } from './Ikon'
+import { Laju } from './Kini'
 import { useBukaHalus } from './pindah'
 import { Status } from './Status'
-import { hariIni, keJam, keMenit, rupiah, tagihan, tulisLama, type Mepet } from './util'
+import { hariIni, keJam, keMenit, rupiah, tagihan, tulisLama, type Langkah, type Mepet } from './util'
 
 type Prop = {
   booking: Booking
   admin: boolean
   /** Menit sejak tengah malam (WIB). */
   sekarang: number
-  penanda?: string | null
+  /** Diisi untuk kunjungan yang berlangsung dan yang berikutnya. */
+  langkah?: Langkah | null
   bentrok?: string[]
   /** Jeda dari booking sebelumnya kurang dari saran. */
   mepet?: Mepet
@@ -22,7 +24,7 @@ type Prop = {
 }
 
 /** Satu booking di daftar: isi singkat dan statusnya. Ketuk untuk bayar atau menandai selesai. */
-export function BarisBooking({ booking: b, admin, sekarang, penanda, bentrok, mepet, terlipat, onBerubah }: Prop) {
+export function BarisBooking({ booking: b, admin, sekarang, langkah, bentrok, mepet, terlipat, onBerubah }: Prop) {
   const akhir = keMenit(b.jam_mulai) + lamaMenit(b)
   const beres = b.status === 'batal' || (b.status === 'selesai' && b.status_bayar === 'lunas')
   const terlewat = b.status === 'dipesan' && (b.tanggal < hariIni() || (b.tanggal === hariIni() && akhir <= sekarang))
@@ -33,7 +35,7 @@ export function BarisBooking({ booking: b, admin, sekarang, penanda, bentrok, me
   const buka = useBukaHalus(tujuan)
 
   return (
-    <li className={[penanda ? 'kini' : beres && `beres ${b.status}`, membuka && 'membuka'].filter(Boolean).join(' ') || undefined}>
+    <li className={[langkah ? 'kini' : beres && `beres ${b.status}`, membuka && 'membuka'].filter(Boolean).join(' ') || undefined}>
       <Link id={`booking-${b.id}`} to={tujuan} onClick={(e) => { titipData(`booking|${b.id}`, [b]); buka(e) }}>
         <span className="jam">
           <strong>{b.jam_mulai.slice(0, 5)}</strong>
@@ -42,7 +44,7 @@ export function BarisBooking({ booking: b, admin, sekarang, penanda, bentrok, me
         <span className="isi">
           <span className="orang">
             <strong>{b.pelanggan?.nama_ortu}</strong>
-            {terlipat && b.status === 'selesai' ? <span className="tersembunyi">Selesai, lunas</span> : <Status booking={b} kini={penanda ?? (terlewat ? 'Belum ditandai selesai' : null)}>
+            {terlipat && b.status === 'selesai' ? <span className="tersembunyi">Selesai, lunas</span> : <Status booking={b} langkah={langkah} terlewat={terlewat}>
               {/* Hanya selama masih bisa dihindari. */}
               {bentrok && !beres && !terlewat && <span className="cap bentrok"><Seru />Bentrok dengan {bentrok.join(', ')}</span>}
               {mepet && !beres && !terlewat && (
@@ -66,6 +68,7 @@ export function BarisBooking({ booking: b, admin, sekarang, penanda, bentrok, me
         </span>
       </Link>
       <AksiCepat booking={b} sekarang={sekarang} onBerubah={onBerubah} />
+      <Laju langkah={langkah} />
     </li>
   )
 }

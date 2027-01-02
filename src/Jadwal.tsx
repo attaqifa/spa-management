@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
 import { BarisBooking } from './BarisBooking'
 import { useBelumBeres } from './BelumBeres'
-import { lamaMenit, PILIH_BOOKING, tulisTanggal, type Booking } from './booking'
+import { langkahBooking, PILIH_BOOKING, tulisTanggal, type Booking } from './booking'
 import { titipData, useData, useMenitIni } from './data'
 import { Gagal } from './Gagal'
 import { Jejak } from './Jejak'
@@ -14,7 +14,7 @@ import { Mulai } from './Mulai'
 import { Matahari, PanahKanan, PanahKiri, Seru, Tambah, Terbenam, Terbit } from './Ikon'
 import { PilihTanggal } from './PilihTanggal'
 import { supabase } from './supabase'
-import { BAGIAN_HARI, bagianHari, cariBentrok, cariMepet, geserTanggal, hariIni, keMenit, seminggu, tanggalAtauHariIni, tulisLama } from './util'
+import { BAGIAN_HARI, bagianHari, cariBentrok, cariMepet, geserTanggal, hariIni, keMenit, seminggu, tanggalAtauHariIni } from './util'
 
 const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 const IKON_WAKTU = { Pagi: Terbit, Siang: Matahari, Sore: Terbenam }
@@ -82,11 +82,12 @@ export function Jadwal() {
   const perlu = (daftar ?? []).filter((b) => !sudahBeres.includes(b))
   const batal = (daftar?.length ?? 0) - berlaku.length
 
-  const dipesan = iniHariIni ? berlaku.filter((b) => b.status === 'dipesan') : []
-  const berlangsung = (b: Booking) => keMenit(b.jam_mulai) <= sekarang && sekarang < keMenit(b.jam_mulai) + lamaMenit(b)
-  const jamBerikut = dipesan.find((b) => keMenit(b.jam_mulai) > sekarang)?.jam_mulai
-  const penanda = (b: Booking) =>
-    !dipesan.includes(b) ? null : berlangsung(b) ? 'Sekarang' : b.jam_mulai === jamBerikut ? `${tulisLama(keMenit(b.jam_mulai) - sekarang)} lagi` : null
+  // Hitung mundur hanya untuk kunjungan berikutnya, kecuali homecare yang bidannya sudah perlu berangkat.
+  const jamBerikut = iniHariIni ? berlaku.find((b) => b.status === 'dipesan' && keMenit(b.jam_mulai) > sekarang)?.jam_mulai : undefined
+  const langkah = (b: Booking) => {
+    const l = langkahBooking(b, sekarang, jeda.data)
+    return l?.jenis === 'menunggu' && b.jam_mulai !== jamBerikut && !l.berangkat ? null : l
+  }
 
   const baris = (b: Booking, terlipat = false) => (
     <BarisBooking
@@ -94,7 +95,7 @@ export function Jadwal() {
       booking={b}
       admin={admin}
       sekarang={sekarang}
-      penanda={penanda(b)}
+      langkah={langkah(b)}
       bentrok={bentrok.get(b.id)}
       mepet={mepet?.get(b.id)}
       terlipat={terlipat}
