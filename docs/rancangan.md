@@ -109,7 +109,7 @@ Semua uang disimpan sebagai bilangan bulat rupiah.
 **Nota**
 - Tersedia setelah lunas, untuk admin dan bidan di booking miliknya. Tidak tersedia jika booking batal.
 - Nomornya tetap (`BB-00012`), satu nomor per booking, jadi booking yang belum dibayar atau batal membuat nomornya tampak meloncat.
-- Dicetak lewat dialog cetak perangkat, lebar 58 atau 80 mm, bisa disimpan sebagai PDF atau dikirim sebagai teks lewat WA.
+- Dicetak lewat dialog cetak perangkat, lebar 58 atau 80 mm, bisa disimpan sebagai PDF atau dikirim sebagai gambar lewat WA. Tautan WA tidak bisa membawa gambar, jadi gambarnya disalin, chat ke nomor pelanggan dibuka, lalu admin menempelkannya.
 
 **Pembatalan setelah lunas**
 - Booking lunas yang dibatalkan memunculkan peringatan. Setelah uang dikembalikan, admin mengubahnya jadi `belum`.

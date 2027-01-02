@@ -117,6 +117,8 @@ Ketuk **Batalkan booking** di rinciannya, lalu **Ya, batalkan**. Hanya admin yan
 
 Setelah lunas, ketuk **Cetak atau kirim nota** di rincian booking. Pilih lebar kertas 58 atau 80 mm lalu **Cetak nota**. Jika pelanggan minta lewat WhatsApp, beri tahu admin.
 
+Admin mengirimnya sebagai gambar: ketuk **Kirim gambar lewat WA**. Gambar nota tersalin dan chat pelanggan terbuka. Tekan lama kolom pesan, pilih **Tempel**, lalu kirim. Jika HP tidak bisa menempel gambar, pakai **Bagikan gambar**, pilih WhatsApp, lalu pilih pelanggannya.
+
 ### Booking belum beres
 
 Jika muncul tulisan "… booking lama belum beres" di Jadwal, ketuk untuk melihat daftarnya. Tandai selesai atau catat pembayarannya satu per satu.

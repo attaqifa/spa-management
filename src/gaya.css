@@ -524,6 +524,10 @@ summary .ikon { margin-left: -0.25rem; transition: rotate 0.15s; }
 .nota .nota-total { font-size: 1.25em; font-weight: 800; }
 .nota .nota-kaki { margin-top: 3mm; text-align: center; }
 
+/* Mengirim nota sebagai gambar. */
+.kirim-nota { margin-top: 0.5rem; }
+.kirim-nota p { margin: 0.5rem 0 0; }
+
 /* Form booking: total dan tombol simpan selalu terlihat. */
 .form-booking > button { justify-self: start; margin: -0.75rem 0 0 -0.75rem; }
 dialog { width: min(24rem, calc(100% - 2rem)); padding: 1.25rem; color: inherit; border: 0; border-radius: var(--sudut); }

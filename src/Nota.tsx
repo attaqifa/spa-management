@@ -3,11 +3,12 @@ import { useParams } from 'react-router-dom'
 import kaki from './aset/kaki.svg'
 import nama from './aset/nama.svg'
 import { useAturanBayar } from './bayar'
-import { PILIH_BOOKING, tautanNota, tulisTanggal, type Booking } from './booking'
+import { PILIH_BOOKING, tulisTanggal, type Booking } from './booking'
 import { useData } from './data'
 import { Gagal } from './Gagal'
-import { Cetak, Chat } from './Ikon'
+import { Cetak } from './Ikon'
 import { Kembali } from './Kembali'
+import { KirimNota } from './KirimNota'
 import { Kosong } from './Kosong'
 import { Memuat } from './Memuat'
 import { supabase } from './supabase'
@@ -17,7 +18,7 @@ type Lebar = '58' | '80'
 // Diingat per perangkat, karena printernya tersambung ke perangkat itu.
 const KUNCI_LEBAR = 'lebar-nota'
 
-/** Nota untuk printer struk. Bisa juga disimpan sebagai PDF atau dikirim lewat WA. */
+/** Nota untuk printer struk. Bisa juga disimpan sebagai PDF atau dikirim sebagai gambar lewat WA. */
 export function Nota() {
   const { id = '' } = useParams()
   const { data, galat, muatUlang } = useData<Booking[]>(
@@ -82,8 +83,8 @@ export function Nota() {
         </div>
         <div className="tombol">
           <button onClick={() => window.print()}><Cetak />Cetak nota</button>
-          {b.pelanggan?.no_wa && <a className="tombol-kedua" href={tautanNota(b)} target="_blank" rel="noreferrer"><Chat />Kirim lewat WA</a>}
         </div>
+        {b.pelanggan?.no_wa && <KirimNota booking={b} kepala={aturan.data.kepala_nota} />}
       </div>
 
       <article className={`nota nota-${lebar}`} ref={kertas} aria-label={`Nota ${nomorNota(b.nomor)}`}>
